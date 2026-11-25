@@ -109,7 +109,7 @@ test("shared architecture principles are near the top in Common and home, not pe
   ]) {
     assert.equal(text.split(section).length, 2);
     assert.ok(text.indexOf("## Engineering Choices") < text.indexOf(section));
-    assert.ok(text.indexOf(section) < text.indexOf("## Tools"));
+    assert.ok(text.indexOf(section) < text.indexOf("## Source Exploration"));
   }
   for (const text of [
     instructions.homePersonal,
@@ -131,6 +131,27 @@ test("shared architecture principles are near the top in Common and home, not pe
   assert.match(
     read("../macos/agents.README.md"),
     /### Архитектурные принципы \(Architecture Principles\)/,
+  );
+});
+
+test("shell tool preferences remain personal and never leak into Common or the common skill", () => {
+  const shellTools = /\brg\b|\bfd\b|ripgrep/;
+  for (const text of [common, instructions.corporate, instructions.homeBase]) {
+    assert.doesNotMatch(text, shellTools);
+  }
+  for (const text of [personal, instructions.homePersonal, instructions.home]) {
+    assert.match(text, shellTools);
+  }
+  assert.match(read("../macos/opencode-local/AGENTS-personal.md"), shellTools);
+  const skill = read(
+    "../macos/sources/common/skills/code-patterns-skill-generator/SKILL.md",
+  );
+  assert.doesNotMatch(skill, shellTools);
+  assert.match(skill, /OpenCode's `grep` tool/);
+  assert.match(skill, /the project's documented shell search commands/);
+  assert.doesNotMatch(
+    read("../macos/agents.README.md"),
+    /в shell — `fd` и `rg`/,
   );
 });
 

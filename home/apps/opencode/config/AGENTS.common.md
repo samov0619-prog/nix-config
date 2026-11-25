@@ -41,11 +41,6 @@
   A local request does not authorize redesign; these principles mandate no named
   methodology, folder structure or module size.
 
-## Tools
-
-- ALWAYS use OpenCode's `grep` and `glob` tools for file searches; they are backed by `rg`.
-- In shell commands, ALWAYS use `rg` instead of `grep` and `fd` instead of `find`.
-
 ## Source Exploration
 
 - Use `glob` for filename discovery, `grep` for targeted content searches, and

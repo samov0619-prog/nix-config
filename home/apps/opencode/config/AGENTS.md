@@ -38,6 +38,11 @@
 - This presentation guidance does not replace required step-by-step procedures,
   supporting evidence or verbatim artifacts.
 
+## Tools
+
+- ALWAYS use OpenCode's `grep` and `glob` tools for file searches; they are backed by `rg`.
+- In shell commands, ALWAYS use `rg` instead of `grep` and `fd` instead of `find`.
+
 ## Shell
 
 - The user's interactive shell is Fish. When providing commands for the user to run,

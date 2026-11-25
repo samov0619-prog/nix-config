@@ -167,6 +167,8 @@ test("export excludes mutable/private state, external voice installation, binari
   );
   assert.match(skill, /path determines the skill ID/);
   assert.match(skill, /Frequency is evidence of a convention, not correctness/);
+  assert.match(skill, /the project's documented shell search commands/);
+  assert.doesNotMatch(skill, /\brg\b|\bfd\b|ripgrep/);
   assert.doesNotMatch(skill, /grep -r|restart OpenCode|DO NOT add.*metadata/);
   assert.match(
     text(files["opencode/skills/task-summary-log/SKILL.md"]),

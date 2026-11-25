@@ -14,6 +14,10 @@
 > сразу после `Engineering Choices`; он входит и в домашний `homeBase`, и в Common.
 > Дома ещё требуется пользовательский HM switch; Mac получает отдельный
 > [патч AGENTS и русского пояснения](macos/README.md#архитектурные-принципы-common-и-дом).
+>
+> **Личные утилиты поиска:** `rg`/`fd` убраны из `config/AGENTS.common.md` и общего
+> Mac skill; правило переехало в домашний `config/AGENTS.md`. Mac получает
+> [отдельный патч](macos/README.md#возврат-rgfd-в-личный-слой).
 
 Домашний Home Manager module для laptop/desktop и HM на Mac. Пакет берётся из
 отдельного input `opencode`, закреплённого на **v2.4.0**, commit `44aed4f`.

@@ -102,6 +102,35 @@ and git apply ~/Downloads/Telegram\ Desktop/opencode-common-architecture-2026-11
 `home-manager switch --flake /home/samov/nix-config#samov-laptop`.
 NixOS activation и перезапуск OpenCode для этого изменения не нужны.
 
+### Возврат `rg`/`fd` в личный слой
+
+[`updates/opencode-personal-tools-2026-11-24.patch`](updates/opencode-personal-tools-2026-11-24.patch)
+убирает раздел `Tools` из `AGENTS.md`, обновляет русское пояснение и делает общий
+`code-patterns-skill-generator` нейтральным: он больше не называет `rg`/`fd`.
+Личный `opencode-local/AGENTS-personal.md` не меняется — правило остаётся там.
+На домашнем тот же rule перенесён из `config/AGENTS.common.md` в личный
+`config/AGENTS.md`; Common больше не задаёт выбор shell-утилит.
+
+Патч рассчитан **поверх всех четырёх предыдущих** (restore, final, русское
+пояснение, архитектурные принципы). SHA256:
+`b40d9482e7134d33608c7e3c7cd5982e11904088d6f051ae21158a825e9a1d4f`.
+Прошли 34 локальных source/evaluation-теста; на копии с четырьмя патчами — точные
+forward/reverse проверки и совпадение всех 16 Common-файлов экспорта. Сборки,
+activation и живая проверка модели не запускались.
+
+На Mac (Fish), **из Common**:
+
+```fish
+cd ~/.config/opencode
+and git apply --check ~/Downloads/Telegram\ Desktop/opencode-personal-tools-2026-11-24.patch
+and git apply ~/Downloads/Telegram\ Desktop/opencode-personal-tools-2026-11-24.patch
+```
+
+При ошибке остановиться. Проверить, что `## Tools` исчез из `AGENTS.md`, русское
+пояснение больше не называет `fd`/`rg`, а skill говорит о нейтральном shell-поиске.
+Дома после review — `home-manager switch --flake /home/samov/nix-config#samov-laptop`;
+перезапуск OpenCode для текстовых правил не требуется.
+
 ### Пояснение AGENTS.md для людей
 
 [`updates/opencode-common-agents-readme-2026-11-24.patch`](updates/opencode-common-agents-readme-2026-11-24.patch)

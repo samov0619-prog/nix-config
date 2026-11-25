@@ -52,8 +52,8 @@ If the topic can be phrased as "how to add X", ALWAYS write a recipe: the model 
 1. Clarify the topic. One topic, one skill. If it is unclear, ask; DO NOT guess.
 2. Read `AGENTS.md`; its rules also apply to examples in the skill. Read `README.md`, dependency manifests (`package.json`, `pyproject.toml`, `go.mod`, ...), and linter, formatter, and alias configs.
 3. Read the frontmatter of every `.opencode/skills/*/SKILL.md`. If the topic is already covered, switch to Update. If the topic needs only 2–3 rules, add a section to a fitting existing skill instead.
-4. Search code read-only with OpenCode's `grep` and discover paths with `glob`. If those tools are unavailable and shell is permitted, use `rg` and `fd`, not `grep` or `find`. Search first, then read the relevant context through its outcome.
-5. If several approaches exist, count each within a declared scope, for example `rg -l '<approach>' <src> | wc -l`. Frequency is evidence of a convention, not correctness: check project requirements, supported APIs, version applicability, and known exceptions before classifying an approach as current or legacy.
+4. Search code read-only with OpenCode's `grep` tool and discover paths with `glob`. If those tools are unavailable and shell search is permitted, use the project's documented shell search commands. Search first, then read the relevant context through its outcome.
+5. If several approaches exist, count each within a declared scope, for example with the available search tool (`<tool> -l '<approach>' <src> | wc -l`). Frequency is evidence of a convention, not correctness: check project requirements, supported APIs, version applicability, and known exceptions before classifying an approach as current or legacy.
 6. Pick 1–3 reference files: the cleanest typical examples. Check with `grep` that their naming, exports, and wrappers match the majority. If a reference file is in the minority, show the counts and ask which style is correct.
 7. For every `ALWAYS` or `NEVER` rule, search for violations. Example: rule "only the wrapper" → search for direct library calls. List ALL violations with paths; DO NOT filter them yourself. Ask for each: a valid exception (→ `## Exceptions` with a sample file) or legacy (→ `## Avoid`).
 8. Find the check commands (typecheck, lint, test) in `package.json` scripts, `Makefile`, or similar.
@@ -91,7 +91,7 @@ If the topic can be phrased as "how to add X", ALWAYS write a recipe: the model 
 
 1. Does the file match the format of this skill: frontmatter, title, intro sentence for its type, final prohibitions?
 2. Is the path-derived ID unique, portable, and consistent with references? Is the display name intentional and the description concise and specific? The 64/1024-character limits are authoring conventions, not runtime validation.
-3. Does every path and name in the skill exist? Check with `glob`/`grep` or permitted `fd`/`rg`, not from memory.
+3. Does every path and name in the skill exist? Check with `glob`/`grep` or the permitted shell search tool, not from memory.
 4. Is every "example of X is in Y" and "for X see Y" verified in the actual source: does Y really contain X?
 5. Do the examples follow `AGENTS.md`, even where the source code does not? Are imports all or none?
 6. Is every found violation listed under `Exceptions` or `Avoid`?
