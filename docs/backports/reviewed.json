@@ -31,7 +31,7 @@
     "pkgs/amneziawg-3.1/go.nix": "fc35f85faa83a8bdd5aa32f3fded87a8943f96cd81c19d1a81fa2bde9e0d32e2",
     "pkgs/amneziawg-3.1/tools.nix": "cee5339a900d596adf83507944ee42fd8a782d6c34ed9933e65c6bd18ee70f15",
     "pkgs/blueman-polkit/default.nix": "114255cc199ee84fde20d321efb43d42157064134b01895e8ad3fea10486faee",
-    "pkgs/blueman-polkit/notification-timeout.patch": "87dc51280e5941a9e21d90174c0967068b648a94746cdaeacbc4622c394e6f6d",
+    "pkgs/blueman-polkit/notification-timeout.patch": "ca0f153502f8678924fe24dbb9d4aa8ce6db1286babac09a84e591ae277f6c1d",
     "pkgs/filemanager1-common/default.nix": "7f27f70fcdf3d67d35980887e7675429c77e66597117b1853ed7451480cb1709",
     "pkgs/filemanager1-common/localhost-uri.patch": "4d0873bc70d964b9b21d09030c58ff2cfc6115709d3acccf4c13f1da3a51907d",
     "pkgs/onionbell/default.nix": "f526ea901928d4b2921840757295fc8915c7bda3dcf2660daf9c180768fe3a94",

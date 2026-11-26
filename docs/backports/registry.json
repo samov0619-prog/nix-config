@@ -41,7 +41,7 @@
         "--check-upstream"
       ],
       "upstream": [],
-      "removeWhen": "Unpatched dialog contracts pass: 3s default informational expiry, explicit/zero timeouts, persistent actions and timer cleanup; retain real pairing/status UI acceptance.",
+      "removeWhen": "Unpatched dialog contracts pass: 3s default informational expiry, explicit/zero timeouts, persistent actions, timer cleanup and compositor-close without destroying retained widgets or reopening on late battery updates; retain native GTK/Hyprland close/battery regression and real pairing/status UI acceptance.",
       "details": "pkgs/blueman-polkit/README.md"
     },
     {

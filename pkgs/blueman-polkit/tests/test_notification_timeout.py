@@ -29,6 +29,22 @@ def read_source(path):
         return archive.extractfile(members[0]).read().decode()
 
 
+def apply_patch(original):
+    with tempfile.TemporaryDirectory(prefix="blueman-timeout-", dir="/tmp/opencode") as temporary:
+        root = Path(temporary)
+        target = root / SOURCE_FILE
+        target.parent.mkdir(parents=True)
+        target.write_text(original)
+        result = subprocess.run(
+            ["patch", "--batch", "--forward", "--fuzz=0", "-p1", "-i",
+             str(HERE / "notification-timeout.patch")], cwd=root,
+            capture_output=True, text=True, timeout=5,
+        )
+        if result.returncode or "offset" in result.stdout:
+            raise RuntimeError(result.stdout + result.stderr)
+        return target.read_text()
+
+
 class Scheduler:
     SOURCE_REMOVE = False
 
@@ -51,9 +67,28 @@ class Scheduler:
         return callback()
 
 
+class Properties(SimpleNamespace):
+    def __init__(self, window):
+        self.__dict__["window"] = window
+
+    def __setattr__(self, name, value):
+        if self.window.destroyed:
+            raise RuntimeError("Property access after GTK widget destruction")
+        super().__setattr__(name, value)
+
+
+class Image:
+    def __init__(self, **_kwargs):
+        pass
+
+    def show(self):
+        pass
+
+
 class Window:
     def __init__(self, **_kwargs):
-        self.props = SimpleNamespace()
+        self.destroyed = False
+        self.props = Properties(self)
         self.signals = {}
         self.visible = False
 
@@ -70,20 +105,39 @@ class Window:
         pass
 
     def connect(self, signal, callback):
-        self.signals[signal] = callback
+        self.signals.setdefault(signal, []).append(callback)
+
+    def set_image(self, image):
+        if self.destroyed:
+            raise RuntimeError("Image access after GTK widget destruction")
+        self.image = image
 
     def present(self):
         self.visible = True
 
     def hide(self):
         self.visible = False
-        if "hide" in self.signals:
-            self.signals["hide"](self)
+        for callback in self.signals.get("hide", []):
+            callback(self)
+
+    def hide_on_delete(self):
+        self.hide()
+        return True
+
+    def request_delete(self):
+        # GtkDialog emits DELETE_EVENT response before the default destruction.
+        for callback in self.signals.get("response", []):
+            callback(self, -4)
+        for callback in self.signals.get("delete-event", []):
+            if callback(self, None):
+                return
+        self.destroy()
 
     def destroy(self):
         self.visible = False
-        if "destroy" in self.signals:
-            self.signals["destroy"](self)
+        self.destroyed = True
+        for callback in self.signals.get("destroy", []):
+            callback(self)
 
 
 def dialog_class(text, scheduler):
@@ -91,7 +145,7 @@ def dialog_class(text, scheduler):
     node = next(n for n in tree.body if isinstance(n, ast.ClassDef)
                 and n.name == "_NotificationDialog")
     namespace = {
-        "Gtk": SimpleNamespace(MessageDialog=Window,
+        "Gtk": SimpleNamespace(MessageDialog=Window, Image=Image,
                                MessageType=SimpleNamespace(QUESTION=1),
                                ButtonsType=SimpleNamespace(NONE=0),
                                ResponseType=SimpleNamespace(DELETE_EVENT=-4),
@@ -174,6 +228,33 @@ class DialogContracts(unittest.TestCase):
         self.assertFalse(window.visible)
         self.assertFalse(self.scheduler.timers)
 
+    def test_compositor_close_allows_late_battery_update_without_reopening(self):
+        window = self.create()
+        window.show()
+        window.request_delete()
+        self.assertFalse(window.visible)
+        self.assertFalse(window.destroyed)
+        self.assertFalse(self.scheduler.timers)
+        window.set_message("Connected 90%")
+        window.set_notification_icon("battery")
+        self.assertFalse(window.visible)
+        self.assertFalse(self.scheduler.timers)
+        window.show()
+        self.assertTrue(window.visible)
+        self.assertEqual(len(self.scheduler.timers), 1)
+        window.close()
+
+    def test_compositor_close_reports_close_once_for_interactive_request(self):
+        responses = []
+        window = self.create(actions=[("confirm", "Confirm")],
+                             actions_cb=responses.append)
+        window.show()
+        window.request_delete()
+        self.assertEqual(responses, ["close"])
+        self.assertFalse(window.visible)
+        self.assertFalse(window.destroyed)
+        self.assertFalse(self.scheduler.timers)
+
 
 class BaselineReproduction(unittest.TestCase):
     def test_unpatched_dialog_ignores_default_and_explicit_timeouts(self):
@@ -186,6 +267,17 @@ class BaselineReproduction(unittest.TestCase):
             self.assertTrue(window.visible)
             self.assertFalse(scheduler.timers)
 
+    def test_unpatched_compositor_close_leaves_stale_dialog(self):
+        if not ORIGINAL:
+            self.skipTest("Run this harness with an explicit upstream source path")
+        scheduler = Scheduler()
+        window = dialog_class(ORIGINAL, scheduler)("Mouse", "Connected")
+        window.show()
+        window.request_delete()
+        self.assertTrue(window.destroyed)
+        with self.assertRaisesRegex(RuntimeError, "after GTK widget destruction"):
+            window.set_message("Connected 90%")
+
 
 def main():
     global ORIGINAL, TEST_SOURCE
@@ -196,19 +288,7 @@ def main():
     ORIGINAL = read_source(args.source)
     TEST_SOURCE = ORIGINAL
     if not args.check_upstream:
-        with tempfile.TemporaryDirectory(prefix="blueman-timeout-", dir="/tmp/opencode") as temporary:
-            root = Path(temporary)
-            target = root / SOURCE_FILE
-            target.parent.mkdir(parents=True)
-            target.write_text(ORIGINAL)
-            result = subprocess.run(
-                ["patch", "--batch", "--forward", "--fuzz=0", "-p1", "-i",
-                 str(HERE / "notification-timeout.patch")], cwd=root,
-                capture_output=True, text=True, timeout=5,
-            )
-            if result.returncode or "offset" in result.stdout:
-                raise RuntimeError(result.stdout + result.stderr)
-            TEST_SOURCE = target.read_text()
+        TEST_SOURCE = apply_patch(ORIGINAL)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(DialogContracts)
     if not args.check_upstream:
         suite.addTests(unittest.defaultTestLoader.loadTestsFromTestCase(BaselineReproduction))
