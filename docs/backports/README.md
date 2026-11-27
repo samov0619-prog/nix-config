@@ -39,7 +39,7 @@ backport are **already removed**. History/acceptance limits remain in
 `hosts/laptop/boot-errors.md`, `docs/laptop-audit/lenovo-checklist.md` and `AGENTS.md`;
 do not restore them. Archived OpenCode V1/RLM is excluded. Own scripts, wrappers
 and configuration features are not all backports; coverage exclusions explain
-two template-only cases.
+template/customization cases and manual Mac configuration transfers.
 
 ## Automatic update review
 
@@ -119,7 +119,16 @@ reviews. Input keys are shared: acknowledging one acknowledges every entry
 watching it, so review those entries together or leave that input key unchanged.
 
 Coverage scans all active `.patch` files and Nix files containing `overrideAttrs`,
-`substituteInPlace`, `fetchpatch` or `boot.kernelPatches`. This is a safety net,
+`substituteInPlace`, `fetchpatch` or `boot.kernelPatches`. `coverageExclusions`
+also accepts exact `.patch` paths with a documented reason for artifacts that
+are not package-source patches. The eight listed Mac OpenCode/Kitty files are
+manual configuration/documentation transfers, not patches applied by Nix.
+Directory/glob exclusions do not suppress patch coverage; a registered package
+patch cannot also be excluded. Their bytes and existing application instructions
+are unchanged. No input/file review fingerprints were acknowledged by this
+classification correction.
+
+This is a safety net,
 **not** a semantic detector for arbitrary future inline workarounds. Register new
 ones deliberately. Local source pins are covered by owning-file hashes; declared
 inputs use locked-source fingerprints (including followed aliases and explicitly
@@ -128,8 +137,9 @@ live upstream release feed.
 
 OpenCode source lookup now follows its separate upstream v2.4.0 package, not shared
 unstable. Its entries watch both `opencode` and `opencode/nixpkgs`; source/wrapper
-changes do not waive existing removal contracts. The checker has 24 synthetic tests,
-including nested dependency/follows fingerprints. No baseline acknowledgement or
+changes do not waive existing removal contracts. The checker has 27 synthetic tests,
+including nested dependency/follows fingerprints and exact-path transfer exclusions.
+No baseline acknowledgement or
 fix removal is implied; package and runtime acceptance are recorded in
 [`BENCHMARK.md`](../../home/apps/opencode/BENCHMARK.md).
 

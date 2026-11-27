@@ -88,6 +88,36 @@ class ReviewTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("coverage mismatch", result.stderr)
 
+    def test_manual_transfer_patch_can_be_excluded_by_exact_path(self):
+        self.write("macos/config-transfer.patch", DIFF)
+        self.registry["coverageExclusions"] = {
+            "macos/config-transfer.patch": "Manual configuration transfer, not a package patch."
+        }
+        self.write(review.REGISTRY, json.dumps(self.registry))
+        self.assertEqual(self.command().returncode, 0)
+        self.write("macos/unregistered-package.patch", DIFF)
+        result = self.command()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("macos/unregistered-package.patch", result.stderr)
+
+    def test_patch_exclusions_do_not_accept_directory_or_glob(self):
+        self.write("macos/config-transfer.patch", DIFF)
+        self.registry["coverageExclusions"] = {
+            "macos/": "Not an exact file exclusion.",
+            "macos/*.patch": "Not an exact file exclusion.",
+        }
+        self.write(review.REGISTRY, json.dumps(self.registry))
+        result = self.command()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("coverage mismatch", result.stderr)
+
+    def test_registered_package_patch_cannot_also_be_excluded(self):
+        self.registry["coverageExclusions"] = {"fix.patch": "Invalid double classification."}
+        self.write(review.REGISTRY, json.dumps(self.registry))
+        result = self.command()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("Registered patch also excluded", result.stderr)
+
     def test_unregistered_inline_transform_blocks(self):
         self.write("other.nix", "substituteInPlace upstream")
         result = self.command()

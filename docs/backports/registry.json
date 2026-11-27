@@ -2,7 +2,15 @@
   "schema": 1,
   "coverageExclusions": {
     "pkgs/installer-vpn/default.nix": "Template substitution in our own wrapper, not an upstream source fix.",
-    "home/linux/modules/ardour/package.nix": "Native startup-theme wrapper/desktop entry customization, not an upstream source fix."
+    "home/linux/modules/ardour/package.nix": "Native startup-theme wrapper/desktop entry customization, not an upstream source fix.",
+    "home/apps/opencode/macos/updates/opencode-common-agents-readme-2026-11-24.patch": "Manual Mac documentation transfer; not applied to package sources by Nix. See home/apps/opencode/macos/README.md.",
+    "home/apps/opencode/macos/updates/opencode-common-architecture-2026-11-24.patch": "Manual Mac instruction/documentation transfer; not applied to package sources by Nix. See home/apps/opencode/macos/README.md.",
+    "home/apps/opencode/macos/updates/opencode-mac-readme-final-2026-11-24.patch": "Manual Mac README transfer; not applied to package sources by Nix. See home/apps/opencode/macos/README.md.",
+    "home/apps/opencode/macos/updates/opencode-mac-readme-restore-2026-11-24.patch": "Historical manual Mac README transfer; not applied to package sources by Nix. See home/apps/opencode/macos/README.md.",
+    "home/apps/opencode/macos/updates/opencode-personal-tools-2026-11-24.patch": "Manual Mac instruction/skill transfer; not applied to package sources by Nix. See home/apps/opencode/macos/README.md.",
+    "home/modules/kitty/macos/kitty-keybindings-fix.patch": "Manual patch for an independent Mac kitty.conf; not applied to the Kitty package. See home/modules/kitty/macos/README.md.",
+    "home/modules/kitty/macos/kitty-keybindings.patch": "Manual patch for an independent Mac kitty.conf; not applied to the Kitty package. See home/modules/kitty/macos/README.md.",
+    "home/modules/kitty/macos/kitty-ui.patch": "Manual patch for independent Mac Kitty configuration/theme files; not applied to the Kitty package. See home/modules/kitty/macos/README.md."
   },
   "entries": [
     {

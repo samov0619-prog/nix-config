@@ -76,7 +76,8 @@ def validate(root, registry):
         raise ValueError("Unsupported registry schema")
     owners = {}
     ids = set()
-    covered = set(registry.get("coverageExclusions", {}))
+    exclusions = set(registry.get("coverageExclusions", {}))
+    covered = set(exclusions)
     for entry in registry["entries"]:
         if entry["kind"] not in {
             "upstream-backport", "unmerged-backport", "local-bugfix",
@@ -103,8 +104,11 @@ def validate(root, registry):
                 raise ValueError(f"Patch registered twice: {name}")
             owners[name] = entry["id"]
     patches = {str(p.relative_to(root)) for p in root.rglob("*.patch") if active(p.relative_to(root))}
-    if patches != set(owners):
-        raise ValueError(f"Patch coverage mismatch: {sorted(patches ^ set(owners))}")
+    excluded_patches = {name for name in exclusions if name.endswith(".patch")}
+    if excluded_patches & set(owners):
+        raise ValueError(f"Registered patch also excluded: {sorted(excluded_patches & set(owners))}")
+    if patches - excluded_patches != set(owners):
+        raise ValueError(f"Patch coverage mismatch: {sorted((patches - excluded_patches) ^ set(owners))}")
     for path in root.rglob("*.nix"):
         rel = path.relative_to(root)
         if not active(rel) or path.name.startswith("test"):
