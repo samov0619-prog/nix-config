@@ -56,6 +56,10 @@ class SettingsTests(unittest.TestCase):
         self.default = self.work / "config/nix-config/server"
         self.command("git", f"#!/bin/sh\nprintf '%s\\n' '{self.work}'\n")
         self.command("uname", "#!/bin/sh\nprintf 'Linux\\n'\n")
+        # Checker behavior is covered in core-set/tests/test_flake_update_verify.py.
+        checker = self.work / "scripts/backport-review.py"
+        checker.parent.mkdir()
+        checker.write_text("raise SystemExit(0)\n")
         self.command(
             "nix",
             f"""#!{os.sys.executable}
@@ -165,16 +169,17 @@ if sys.argv[1] == 'build':
         self.assertIn("phase=build", result.stderr)
         self.assertEqual(len(self.calls()), 1)
 
-    def wiring(self, settings, selection):
+    def wiring(self, settings, selection, koara_settings=None):
         # Use actual outputs/module composition without evaluating nixpkgs or derivations.
         return evaluate(
             f"""let f = import {ROOT}/flake.nix; outputs = f.outputs {{
               self = {{}};
               nixpkgs.lib.nixosSystem = x: x;
-              nixpkgs-unstable = null; home-manager = null;
+              nixpkgs-unstable = null; nixpkgs-kernel = null; home-manager = null;
               browser-previews = null; disko = null; freesm = null;
               nix-gc-env = null; xremap-flake = null; hermes-agent = null;
               opencode = null; server-settings = {json.dumps(str(settings))};
+              server-koara-settings = {json.dumps(str(koara_settings or ROOT / "hosts/server/settings-template"))};
             }}; in {selection}"""
         )
 
@@ -186,6 +191,44 @@ if sys.argv[1] == 'build':
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout), ["192.0.2.42", "192.0.2.42"])
+
+    def test_koara_server_and_installer_use_independent_settings(self):
+        self.settings(self.default)
+        koara_settings = self.work / "server-koara"
+        koara_settings.mkdir()
+        (koara_settings / "settings.nix").write_text('{ publicEndpoint = "198.51.100.42"; }')
+        result = self.wiring(
+            self.default,
+            "builtins.map (name: outputs.nixosConfigurations.${name}.specialArgs.serverSettings.publicEndpoint) "
+            '["server" "server-installer" "server-koara" "server-koara-installer"]',
+            koara_settings=koara_settings,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout),
+            ["192.0.2.42", "192.0.2.42", "198.51.100.42", "198.51.100.42"],
+        )
+
+    def test_koara_server_does_not_force_old_settings(self):
+        self.settings(self.default)
+        result = self.wiring(
+            ROOT / "hosts/server/settings-template",
+            "outputs.nixosConfigurations.server-koara.specialArgs.serverSettings.publicEndpoint",
+            koara_settings=self.default,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), "192.0.2.42")
+
+    def test_koara_server_fails_closed_without_its_own_settings(self):
+        self.settings(self.default)
+        for name in ("server-koara", "server-koara-installer"):
+            with self.subTest(name=name):
+                result = self.wiring(
+                    self.default,
+                    f"outputs.nixosConfigurations.{name}.specialArgs.serverSettings",
+                )
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Server settings were not selected", result.stderr)
 
     def test_default_fails_for_server_but_does_not_force_laptop(self):
         settings = ROOT / "hosts/server/settings-template"

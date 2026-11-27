@@ -55,6 +55,10 @@
       url = "path:./hosts/server/settings-template";
       flake = false;
     };
+    server-koara-settings = {
+      url = "path:./hosts/server/settings-template";
+      flake = false;
+    };
   };
 
   outputs =
@@ -73,11 +77,13 @@
       xremap-flake,
       hermes-agent,
       server-settings,
+      server-koara-settings,
       ...
     }:
     let
       lib = nixpkgs.lib;
       serverSettings = import "${server-settings}/settings.nix";
+      serverKoaraSettings = import "${server-koara-settings}/settings.nix";
 
       systems = {
         linux = "x86_64-linux";
@@ -141,11 +147,13 @@
           ];
         };
 
-      mkServerInstaller = lib.nixosSystem {
-        system = systems.linux;
-        specialArgs = { inherit serverSettings; };
-        modules = [ ./hosts/server/installer.nix ];
-      };
+      mkServerInstaller =
+        settings:
+        lib.nixosSystem {
+          system = systems.linux;
+          specialArgs.serverSettings = settings;
+          modules = [ ./hosts/server/installer.nix ];
+        };
     in
     {
       # Same nixfmt and default flags as Neovim's nixd -> nixfmt command.
@@ -217,7 +225,19 @@
           ];
         };
 
-        server-installer = mkServerInstaller;
+        server-installer = mkServerInstaller serverSettings;
+
+        server-koara = mkNixos {
+          system = systems.linux;
+          extraSpecialArgs.serverSettings = serverKoaraSettings;
+          modules = [
+            disko.nixosModules.disko
+            ./hosts/server
+            { networking.hostName = "server-koara"; }
+          ];
+        };
+
+        server-koara-installer = mkServerInstaller serverKoaraSettings;
 
         laptop = mkNixos {
           system = systems.linux;
@@ -358,6 +378,9 @@
             ./home/linux/server
           ];
         };
+
+        # Both VPSes use the same standalone CLI profile, without server settings.
+        samov-server-koara = self.homeConfigurations.samov-server;
 
         samov-mac = mkHM {
           pkgs = pkgsFor systems.mac [ ];

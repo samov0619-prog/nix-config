@@ -1,8 +1,9 @@
 # Server Configuration Instructions
 
-For routine administration, restart commands, lost-client diagnostics, and the
-update/settings workflow, start with the short Russian
-[server operator guide](hosts/server/README.md).
+For the sequential Debian onboarding, installation gates, and update/settings
+workflow, start with the Russian [server operator guide](hosts/server/README.md).
+Restart commands, lost-client diagnostics, and backups are in the separate
+[operations reference](hosts/server/OPERATIONS.md).
 
 ## Goals
 
@@ -40,13 +41,18 @@ update/settings workflow, start with the short Russian
   (for example, a space becomes `%20`); shell quoting alone is not sufficient.
   The default input fails explicitly for server/installer evaluation; other hosts
   and standalone server Home Manager do not require these settings.
-- This repository's `server` configuration represents exactly one live VPS.
+- `server` / `server-installer` use `server-settings`; the separate
+  `server-koara` / `server-koara-installer` use `server-koara-settings`. The Koara input
+  must also be overridden explicitly and otherwise fails closed. Both hosts use
+  the shared server modules; the old hostname stays `hommy`, the new one is
+  `server-koara`. Their standalone HM outputs `samov-server` and `samov-server-koara`
+  deliberately use the same CLI profile without network settings.
+- Each server configuration represents exactly one live VPS.
   The selected input is read by every server evaluation, build, and deploy, not
   only by Disko. Local evaluation and build do not contact or modify that VPS,
   so they are safe in the shared verification matrix. Before a deploy, compare
   its disk, WAN interface, IPv4 endpoint, and IPv6 VPN ULA with the intended
-  SSH target. Do not rotate one settings file between live VPSes; add a
-  separate NixOS host and settings module for a second server.
+  SSH target. Do not rotate one settings file or input between live VPSes.
 - `hosts/server/vpn.nix` owns forwarding, NAT, and the AmneziaWG interface.
 - `pkgs/amneziawg-3.1/` pins the matched AWG 3.1.20260812 kernel module and
   tools. Both are server-only overrides because `wg-quick` needs the module
@@ -263,12 +269,23 @@ wrong disk.
 
 ## VPS Installation
 
+The generic commands below use `server` / `server-installer` and `server-settings`.
+For `server-koara`, use the [Koara installation commands](hosts/server/README.md#5-подготовить-отдельную-конфигурацию-и-установить-nixos)
+with `server-koara-settings` and the independent `server-koara` settings/GC-root
+directories. Do not substitute that VPS's settings into the old-host input.
+The generic aliases below are `vps-current-bootstrap` for the selected target's
+temporary root/22 access and `vps-current` for its installed samov/17431 access.
+For Koara, the operator guide uses `vps-koara-bootstrap` and `vps-koara`.
+
 ### Candidate Connectivity Gate
 
 Before selecting a replacement VPS or running Disko, verify that its candidate
 IP is reachable directly from the networks that will use the VPN. Do not use a
 SOCKS `ProxyCommand` for these tests: a proxy hides an ISP/provider path block.
 Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
+For the current new VPS, the operator explicitly waived pre-install UDP probes.
+Keep that as an unverified transport gap, not a successful test; perform actual
+AWG handshake/DNS/traffic acceptance after installation from the target uplinks.
 
 1. On the workstation, test temporary Debian/rescue SSH directly:
 
@@ -350,14 +367,14 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
    Debian and installed NixOS:
 
    ```sshconfig
-   Host vps-bootstrap
+   Host vps-current-bootstrap
      HostName <server-ip>
      User root
      Port 22
      IdentityFile ~/.ssh/id_ed25519_samov0619.s.rutest
      IdentitiesOnly yes
 
-   Host vps-new
+   Host vps-current
      HostName <server-ip>
      User samov
      Port 17431
@@ -365,7 +382,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
      IdentitiesOnly yes
    ```
 
-   Use `root@vps-bootstrap` for `nixos-anywhere`; use `samov@vps-new` after
+   Use `root@vps-current-bootstrap` for `nixos-anywhere`; use `samov@vps-current` after
    the NixOS reboot. An explicit `-i` command is independent of SSH config and
    is the right key-installation verification when several keys exist.
 3. Keep the temporary SSH service on its provider default port, usually 22.
@@ -385,7 +402,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 
    ```bash
    nix shell nixpkgs#jq nixpkgs#openssh --command \
-     sh hosts/server/preflight.sh vps-bootstrap
+     sh hosts/server/preflight.sh vps-current-bootstrap
    ```
 
    It always prints a read-only inventory first. It opens its interactive
@@ -413,7 +430,6 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
    ```fish
    git status --short
    git pull --ff-only
-   nix flake check --no-build --override-input server-settings "path:$HOME/.config/nix-config/server"
    set install_roots "$HOME/.local/state/nix-config/deploy/server"
    mkdir -p "$install_roots"
    set nixos_system (nix build --out-link "$install_roots/system" --print-out-paths --override-input server-settings "path:$HOME/.config/nix-config/server" .#nixosConfigurations.server.config.system.build.toplevel)
@@ -434,8 +450,9 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
    then recheck that they exist and correspond to the intended settings/revision.
    `git status --short` must be empty; real settings are outside Git.
    Skip `git pull --ff-only` when the checkout is already the intended revision.
-   `nix flake check` evaluates every host;
-   `nix build` evaluates and builds the exact server closure locally, so
+   Do not run the full `nix flake check` matrix for a single VPS: it also needs
+   the other server's separate settings override. The selected `nix build`
+   evaluates assertions and builds the exact server closure locally, so
    deployment transfers an already verified result instead of building on the
    small VPS disk.
 
@@ -452,7 +469,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 
    ```bash
    nix run github:nix-community/nixos-anywhere -- \
-     --store-paths "$disko_script" "$nixos_system" --phases kexec root@vps-bootstrap
+     --store-paths "$disko_script" "$nixos_system" --phases kexec root@vps-current-bootstrap
    ```
 
    This phase does not run Disko or install NixOS. If it succeeds, the host
@@ -477,7 +494,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 3. Verify root SSH on port 22 and recheck the exact disk and network identity:
 
    ```bash
-   ssh root@vps-bootstrap 'lsblk; ip -br address; ip route; ip -6 route'
+   ssh root@vps-current-bootstrap 'lsblk; ip -br address; ip route; ip -6 route'
    ```
 
 4. Continue with **NixOS Installer Completion**, step 1.
@@ -488,7 +505,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 
    ```bash
    nix run github:nix-community/nixos-anywhere -- \
-     --store-paths "$disko_script" "$nixos_system" --phases disko,install,reboot root@vps-bootstrap
+     --store-paths "$disko_script" "$nixos_system" --phases disko,install,reboot root@vps-current-bootstrap
    ```
 
    This erases `settings.nix.diskDevice`. Do not interrupt after Disko begins.
@@ -531,7 +548,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 3. Access initial AdGuard setup only through:
 
    ```bash
-   ssh -N -L 8008:127.0.0.1:8008 samov@vps-new
+   ssh -N -L 8008:127.0.0.1:8008 samov@vps-current
    ```
 
    Keep this terminal open, then open `http://127.0.0.1:8008` on the
@@ -542,8 +559,8 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 4. Create and retrieve AWG profiles only after `wg-quick-awg0` is active:
 
    ```bash
-   ssh samov@vps-new 'sudo awg-add-client <name>'
-   sftp vpn-download@vps-new
+   ssh samov@vps-current 'sudo awg-add-client <name>'
+   sftp vpn-download@vps-current
    ```
 
    `awg-add-client` writes both formats into `/srv/vpn-download/files`:
@@ -569,7 +586,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
 5. Revoke a lost or retired AWG profile by name:
 
    ```bash
-   ssh samov@vps-new 'sudo awg-remove-client <name>'
+   ssh samov@vps-current 'sudo awg-remove-client <name>'
    ```
 
    This removes the peer from the live AWG interface and persistent config,
@@ -581,7 +598,7 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
    public keys, endpoints, or destinations:
 
    ```bash
-   ssh samov@vps-new 'sudo awg-list-clients'
+   ssh samov@vps-current 'sudo awg-list-clients'
    ```
 
    `DOWNLOAD_GIB` is bytes sent from the VPS to the client; `UPLOAD_GIB` is
@@ -650,8 +667,10 @@ Run step 1 first; run steps 2-4 after the temporary root SSH setup below.
   them against temporary files with AWG, OpenSSL, and ownership changes mocked.
   They cover section separators, retained keys/peers/profiles, repeated starts,
   listing/removal, and fresh initialization, not live VPN/systemd integration.
-- Run `nix flake check` and build the exact server closure before a server
-  deploy or replacement install, with the same external input override for both.
+- Build the exact server closure (and Disko script for installation) with its
+  own external settings input before deployment. A deliberate full-host
+  `nix flake check` needs both independent settings overrides and is not
+  required for a single-VPS deployment.
 - Confirm `wg-quick-awg0`, `adguardhome`, and `sshd` are healthy. Confirm
   `caddy` only after both `domain` and `acmeEmail` are set.
 - Confirm public DNS and the AdGuard UI are unreachable.

@@ -63,7 +63,7 @@ in
   };
 
   networking = {
-    hostName = "hommy";
+    hostName = lib.mkDefault "hommy";
     useDHCP = ipv4.mode == "dhcp";
     interfaces.${ipv4.interface} = {
       ipv4.addresses = lib.optionals (ipv4.mode == "static") [
