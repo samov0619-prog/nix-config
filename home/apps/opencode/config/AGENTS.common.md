@@ -101,16 +101,21 @@
 
 ## Verification and Resources
 
-- Leave pre-commit and pre-push verification builds to the user. Requests to
-  review, verify, or commit if everything looks good do not authorize builds.
-- Obtain explicit approval for the command and scope before running
-  resource-intensive checks. Announce the approved work before starting it;
-  never launch it silently in the background or in parallel.
+- Do not run builds automatically as pre-commit or pre-push verification. Requests
+  to review, generally verify changes, or commit if everything looks good do not
+  authorize builds. An explicit request to build a named project or check that its
+  build passes authorizes that build; do not ask for redundant confirmation.
+- For resource-intensive checks, obtain approval if the user's request does not
+  already cover the command and scope. Use the project's documented command when
+  the requested target is clear; clarify only material ambiguity or work beyond
+  the authorized scope. Announce approved work before starting it; never launch
+  it silently in the background or in parallel.
 - Small local unit tests, lint, and static checks that do not build the project
-  may run without separate approval. Ask first when the resource cost is unknown.
+  may run without separate approval. Ask first when the resource cost is unknown
+  and the user's request does not already authorize that check.
 - Reuse verification already performed by the user. If later changes invalidate
   its coverage, explain the gap and provide a manual verification command instead
-  of starting another build.
+  of starting another build, unless the user explicitly requested that build.
 - Clearly distinguish completed checks from checks not run. Never describe
   unbuilt or untested changes as fully verified.
 - Define expected behavior using agreed requirements, documented contracts,

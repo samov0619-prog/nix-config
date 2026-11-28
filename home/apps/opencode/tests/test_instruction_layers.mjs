@@ -155,7 +155,39 @@ test("shell tool preferences remain personal and never leak into Common or the c
   );
 });
 
-test("home retains the 68-bullet baseline apart from explicit additions and path/delegation migrations", () => {
+test("explicit build requests authorize the requested build in Common and home without redundant approval", () => {
+  const section = common.match(
+    /^## Verification and Resources\n[\s\S]*?(?=^- Clearly distinguish)/m,
+  )?.[0];
+  assert.ok(section);
+  assert.equal((section.match(/^- /gm) ?? []).length, 4);
+  for (const text of [
+    instructions.corporate,
+    instructions.homeBase,
+    instructions.home,
+  ]) {
+    assert.equal(text.split(section).length, 2);
+  }
+  assert.match(
+    section,
+    /Do not run builds automatically as pre-commit or pre-push/,
+  );
+  assert.match(section, /An explicit request to build a named project/);
+  assert.match(
+    section,
+    /build passes authorizes that build; do not ask for redundant confirmation/,
+  );
+  assert.match(section, /Use the project's documented command/);
+  assert.match(section, /clarify only material ambiguity or work beyond/);
+  assert.match(section, /Announce approved work before starting it/);
+  assert.match(section, /unless the user explicitly requested that build/);
+  assert.match(
+    read("../macos/agents.README.md"),
+    /уже разрешает соответствующую сборку, без повторного согласования/,
+  );
+});
+
+test("home retains the 68-bullet baseline apart from explicit additions, build approval and path/delegation migrations", () => {
   // Reconstruct only the agreed changed fragments, then retain the original
   // immutable count/hash guard for every other pre-split home instruction.
   let withoutComments = instructions.home.replace(
@@ -170,6 +202,22 @@ test("home retains the 68-bullet baseline apart from explicit additions and path
   withoutComments = withoutComments.replace(
     /^## Personal Delegation Preferences\n[\s\S]*?(?=^## )/m,
     "",
+  );
+  // Explicit build requests now grant approval; retain the old hash for all
+  // unrelated rules rather than treating the whole verification section as new.
+  withoutComments = withoutComments.replace(
+    /^## Verification and Resources\n[\s\S]*?(?=^- Clearly distinguish)/m,
+    "## Verification and Resources\n\n" +
+      "- Leave pre-commit and pre-push verification builds to the user. Requests to\n" +
+      "  review, verify, or commit if everything looks good do not authorize builds.\n" +
+      "- Obtain explicit approval for the command and scope before running\n" +
+      "  resource-intensive checks. Announce the approved work before starting it;\n" +
+      "  never launch it silently in the background or in parallel.\n" +
+      "- Small local unit tests, lint, and static checks that do not build the project\n" +
+      "  may run without separate approval. Ask first when the resource cost is unknown.\n" +
+      "- Reuse verification already performed by the user. If later changes invalidate\n" +
+      "  its coverage, explain the gap and provide a manual verification command instead\n" +
+      "  of starting another build.\n",
   );
   withoutComments = withoutComments.replace(
     /^- Use tools for mechanical extraction,[\s\S]*?(?=^- |^## )/m,

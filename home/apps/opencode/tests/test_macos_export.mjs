@@ -64,7 +64,10 @@ test("corporate protected settings/plugins and historical acceptance remain byte
   }
 });
 
-test("Common has seven unchanged MCPs and no Samov role/workflow dependency", () => {
+test("retained export settings keep seven historical MCPs and no Samov role/workflow dependency", () => {
+  // The user-confirmed shared repository has six, without Figma. These retained
+  // settings are not that live repository; this documentation update does not
+  // authorize replacing its integrations.
   assert.deepEqual(Object.keys(common.mcp.servers), [
     "MCP-WIKI",
     "MCP-KAITEN",
@@ -176,16 +179,16 @@ test("export excludes mutable/private state, external voice installation, binari
   );
 });
 
-test("exported READMEs retain installation, V2, resolve, structure and skill-publication guidance", () => {
+test("exported READMEs document V2 installation without legacy migration and retain resolve, structure and skill-publication guidance", () => {
   const commonReadme = text(files["opencode/README.md"]);
   const personalReadme = text(files["opencode-local/README.md"]);
   assert.ok(commonReadme.startsWith("# Общая конфигурация OpenCode\n"));
   for (const heading of [
-    "## Переход на V2",
     "## Установка",
     "### Перезапуск сервиса OpenCode",
     "### Совмещение с личной конфигурацией",
     "#### Как объединяются конфиги и правила",
+    "#### Подключение личных агентов и команд",
     "#### Проверка resolve",
     "## Структура",
     "### Разрешения и политики",
@@ -208,7 +211,6 @@ test("exported READMEs retain installation, V2, resolve, structure and skill-pub
     "MCP_GITLAB_AUTHORIZATION",
     "MCP_HUB_URL",
     "MCP_HUB_AUTHORIZATION",
-    "FIGMA_API_KEY",
     "COPILOT_API_KEY",
   ]) {
     assert.ok(commonReadme.includes(variable), variable);
@@ -218,6 +220,53 @@ test("exported READMEs retain installation, V2, resolve, structure and skill-pub
   assert.match(commonReadme, /\| `AGENTS\.md`\s+\|/);
   assert.match(commonReadme, /\| `cli\.json`\s+\|/);
   assert.match(commonReadme, /\]\(agent-skills-review-checklist\.md\)/);
+  assert.match(commonReadme, /OpenCode \*\*2\.4\.0\*\*/);
+  // Requirement-source guidance still refers to MR branches. Only migration
+  // and configuration-branch switching instructions are unwanted.
+  assert.doesNotMatch(
+    commonReadme,
+    /\bV1\b|Переход на V2|миграци|`master`|ветк[^.\n]*`v2`|переключаться|opencode upgrade --major|git (?:fetch|switch|pull)[^\n]*\bv2\b/i,
+  );
+  assert.match(commonReadme, /шесть MCP/);
+  assert.match(commonReadme, /`MCP-KAITEN` \(отключён\)/);
+  assert.match(commonReadme, /Figma в общий набор не входит/);
+  assert.doesNotMatch(commonReadme, /Figma-Framelink|FIGMA_API_KEY/);
+  assert.doesNotMatch(commonReadme, /\.\.\/opencode-local\/README\.md/);
+  assert.doesNotMatch(
+    commonReadme,
+    /discussion-map|problem-brief|agents\/review\.md/,
+  );
+  assert.equal(
+    commonReadme.split("#### Подключение личных агентов и команд\n").length,
+    2,
+  );
+  assert.equal((commonReadme.match(/```jsonc\n/g) ?? []).length, 1);
+  assert.ok(
+    commonReadme.indexOf("#### Как объединяются конфиги и правила") <
+      commonReadme.indexOf("#### Подключение личных агентов и команд"),
+  );
+  assert.ok(
+    commonReadme.indexOf("#### Подключение личных агентов и команд") <
+      commonReadme.indexOf("#### Проверка resolve"),
+  );
+  const example = ts.parseConfigFileTextToJson(
+    "personal-example.jsonc",
+    commonReadme.match(/```jsonc\n([\s\S]*?)```/)[1],
+  );
+  assert.equal(example.error, undefined);
+  assert.equal(example.config.agents["code-guide"].mode, "primary");
+  assert.equal(
+    example.config.agents["code-guide"].system,
+    "{file:agents/code-guide.md}",
+  );
+  assert.deepEqual(example.config.commands["explain-code"], {
+    description: "Объяснить выбранный код без изменений",
+    subagent: false,
+    template: "{file:commands/explain-code.md}",
+  });
+  assert.deepEqual(example.config.instructions, ["AGENTS-personal.md"]);
+  assert.deepEqual(example.config.skills, ["skills"]);
+  assert.match(commonReadme, /от каталога личного JSONC/);
   for (const name of ["agents", "commands"]) {
     assert.ok(personalReadme.includes(`{file:${name}/`), name);
   }

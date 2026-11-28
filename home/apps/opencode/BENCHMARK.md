@@ -17,6 +17,43 @@ and [data/rollback procedure](UPGRADE-240.md).
 Historical model-quality experiments and V1 behavior are retained in
 [archive/v1/BENCHMARK.md](archive/v1/BENCHMARK.md). They do not measure V2 quality.
 
+## Shared README review follow-up (2026-11-29)
+
+The user confirmed six configured MCP servers including disabled Kaiten, without
+Figma. The Common README reflects that
+deployment and gives a self-contained, generic personal agent/command example
+instead of depending on Samov's personal README. The retained settings-export still
+has seven historical MCPs; it and all personal files remain unchanged.
+
+Common/home build guidance now treats an explicit build request as approval for
+that build, without redundant confirmation. General review/commit requests still
+do not authorize builds; material ambiguity and scope expansion require clarification.
+All 35 focused source/evaluation tests pass, including JSONC example parsing,
+Linux/Darwin home wiring and the normalized original 68-bullet baseline hash.
+The first three-file Mac patch passed exact forward/reverse comparison across the
+41-file export fixture, but the user's live README had additional manual edits.
+The supplied `trf (1).zip` reproduces rejection at an already-removed personal
+README footer link; AGENTS and its human guide still match the expected base.
+R2 uses that archive instead, preserves the footer-link/discussion-map deletions
+and the existing example section's position, and substitutes a generic example there.
+Instructions and skills examples remain; the personal sample is not duplicated.
+The archive confirms six MCPs and disabled Kaiten, without Figma.
+R2 passes exact forward/reverse comparison across all 16 archived files, rejects
+duplicate application, and rejects conflicting direct apply without partial writes.
+Only three files change; JSONC, CLI, plugins, scripts and skills remain byte-identical.
+R3 supersedes R2 on the same original archive after the user requested ordinary
+V2 installation instructions only, without a V1 migration section or branch
+commentary. Only the README output differs from R2; build rules are unchanged.
+The same exact forward/reverse, duplicate and no-partial-write conflict checks
+pass for R3. The three patched files match current export sources; earlier patches
+are unchanged and superseded. Patch/hash/base and application steps are in
+`macos/README.md`.
+No builds, activation, live MCP/model checks or new runtime/mock acceptance were
+run; text guards do not prove compliance.
+The user subsequently confirmed applying the home configuration on 2026-11-29.
+This is user-reported activation, not new agent-run verification or confirmation
+of model behavior, the relocated command's runtime, or Mac patch application.
+
 ## Built Linux 2.4.0 isolated acceptance (2026-11-23)
 
 Subsequent correction (2026-11-24): the user clarified that `/problem-brief` belongs

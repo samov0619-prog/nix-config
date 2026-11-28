@@ -1,0 +1,153 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index e6cc39f..8bb4da5 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -101,16 +101,21 @@
+ 
+ ## Verification and Resources
+ 
+-- Leave pre-commit and pre-push verification builds to the user. Requests to
+-  review, verify, or commit if everything looks good do not authorize builds.
+-- Obtain explicit approval for the command and scope before running
+-  resource-intensive checks. Announce the approved work before starting it;
+-  never launch it silently in the background or in parallel.
++- Do not run builds automatically as pre-commit or pre-push verification. Requests
++  to review, generally verify changes, or commit if everything looks good do not
++  authorize builds. An explicit request to build a named project or check that its
++  build passes authorizes that build; do not ask for redundant confirmation.
++- For resource-intensive checks, obtain approval if the user's request does not
++  already cover the command and scope. Use the project's documented command when
++  the requested target is clear; clarify only material ambiguity or work beyond
++  the authorized scope. Announce approved work before starting it; never launch
++  it silently in the background or in parallel.
+ - Small local unit tests, lint, and static checks that do not build the project
+-  may run without separate approval. Ask first when the resource cost is unknown.
++  may run without separate approval. Ask first when the resource cost is unknown
++  and the user's request does not already authorize that check.
+ - Reuse verification already performed by the user. If later changes invalidate
+   its coverage, explain the gap and provide a manual verification command instead
+-  of starting another build.
++  of starting another build, unless the user explicitly requested that build.
+ - Clearly distinguish completed checks from checks not run. Never describe
+   unbuilt or untested changes as fully verified.
+ - Define expected behavior using agreed requirements, documented contracts,
+diff --git a/README.md b/README.md
+index c4421d7..90ff37e 100644
+--- a/README.md
++++ b/README.md
+@@ -6,14 +6,7 @@
+ 
+ Перед переходом с V1 закройте клиенты, остановите сервис и сохраните config, data, state и старый бинарник в приватную резервную копию. Не запускайте V1 на уже мигрированной БД.
+ 
+-Получите ветку `v2` общей конфигурации и переключитесь на неё, предварительно сохранив локальные изменения:
+-
+-```sh
+-cd "$HOME/.config/opencode"
+-git fetch origin v2
+-git switch v2
+-git pull --ff-only origin v2
+-```
++Конфигурация V2 уже в `master`. Обновите общую конфигурацию обычным способом, предварительно сохранив локальные изменения; переключаться на отдельную ветку `v2` не нужно.
+ 
+ Обновите бинарник OpenCode (если он установлен через `curl`):
+ 
+@@ -75,7 +68,7 @@ opencode upgrade --major --method curl
+ 
+    Переменные MCP-HUB (`MCP_HUB_URL`, `MCP_HUB_AUTHORIZATION`) прописывает однострочник из карточки на дашборде стенда (`https://feedbacktc5-test.fb-dc.x5.ru/ai/`): URL `<домен стенда>/mcp` и ваш `user-token` для авторизации.
+ 
+-   Дополнительно: `FIGMA_API_KEY` — для Figma-Framelink; `COPILOT_API_KEY` — для провайдера Copilot. Локальный `openai` использует ваш `ai-proxy` на `127.0.0.1:8080`. Задавайте секреты тем же способом, не записывайте их в Git.
++   Дополнительно: `COPILOT_API_KEY` — для провайдера Copilot. Локальный `openai` использует ваш `ai-proxy` на `127.0.0.1:8080`. Задавайте секреты тем же способом, не записывайте их в Git. `MCP-KAITEN` отключён; его переменные нужны только при включении.
+ 
+ 4. Запустите OpenCode и проверьте подключение MCP-серверов.
+ 
+@@ -110,7 +103,9 @@ set -gx OPENCODE_CONFIG "$HOME/.config/opencode-local/opencode.jsonc"
+ 
+ Перенесите только нужные личные настройки из резервной копии. Работу переопределений проверьте через `opencode debug config`. `OPENCODE_CONFIG_DIR` для обычной установки не нужен; `cli.json` остаётся в `~/.config/opencode/`.
+ 
+-Регистрацию личных ролей и команд см. в [README личного слоя](../opencode-local/README.md). Общая конфигурация от него не зависит.
++Регистрацию личных ролей и команд см. ниже, в разделе «Подключение личных агентов и команд». Общая конфигурация от них не зависит.
++
++Дополнительные MCP каждый подключает при необходимости в своём личном JSONC по [документации MCP](https://opencode.ai/docs/mcp-servers). Figma в общий набор не входит.
+ 
+ #### Как объединяются конфиги и правила
+ 
+@@ -137,30 +132,32 @@ set -gx OPENCODE_CONFIG "$HOME/.config/opencode-local/opencode.jsonc"
+ 
+ #### Подключение личных агентов и команд
+ 
+-`OPENCODE_CONFIG` загружает один JSONC, но не превращает соседние каталоги в discovery-каталоги, поэтому личные роли и команды регистрируются явно. Файлы подключаются ссылками `{file:...}`, симлинки не нужны:
++`OPENCODE_CONFIG` загружает один JSONC, но не превращает соседние каталоги в discovery-каталоги, поэтому личные роли и команды регистрируются явно. Файлы подключаются ссылками `{file:...}`, симлинки не нужны. Например, в `~/.config/opencode-local/opencode.jsonc`:
+ 
+ ```jsonc
+ {
+   "$schema": "https://opencode.ai/config.json",
+   "agents": {
+-    "review": {
+-      "mode": "subagent",
+-      "system": "{file:agents/review.md}"
+-    }
++    "code-guide": {
++      "mode": "primary",
++      "system": "{file:agents/code-guide.md}",
++    },
+   },
+   "commands": {
+-    "problem-brief": {
+-      "description": "Turn technical reports into clear, actionable issue briefs",
++    "explain-code": {
++      "description": "Объяснить выбранный код без изменений",
+       "subagent": false,
+-      "template": "{file:commands/problem-brief.md}"
+-    }
++      "template": "{file:commands/explain-code.md}",
++    },
+   },
+   "instructions": ["AGENTS-personal.md"],
+-  "skills": ["skills"]
++  "skills": ["skills"],
+ }
+ ```
+ 
+-`{file:...}` считается от каталога JSONC-файла. `.md` содержит только текст prompt без YAML frontmatter; metadata (описание, mode, permissions) задаётся в JSONC. Личные правила подключаются через `instructions`, скиллы — через `skills`. Полный пример с permissions — в [README личного слоя](../opencode-local/README.md).
++Рядом создайте `agents/code-guide.md` («Объясняй устройство кода и связи между модулями; не изменяй файлы») и `commands/explain-code.md` («Объясни выбранный код: $ARGUMENTS. Не изменяй файлы»). Это обычный текст prompt без YAML frontmatter; metadata задаётся в JSONC. Ссылки `{file:...}` считаются от каталога личного JSONC.
++
++`AGENTS-personal.md` — файл собственных правил, `skills/` — каталог личных скиллов рядом с JSONC. Создайте их, если нужны, или уберите соответствующие поля из примера. Это самостоятельный пример, а не ссылка на чью-то готовую личную конфигурацию.
+ 
+ #### Проверка resolve
+ 
+@@ -181,14 +178,14 @@ opencode debug config
+ 
+ Пути указаны относительно каталога `~/.config/opencode/`.
+ 
+-| Путь                     | Назначение                                                                                                                                                           |
+-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+-| `AGENTS.md`              | Глобальные правила: исследование исходников, проверка изменений, источники требований для ревью и Git.                                                               |
+-| `opencode.jsonc`         | Модели, провайдеры (`copilot`, `openai`), разрешения и семь MCP: `MCP-WIKI`, `MCP-KAITEN`, `MCP-XTRACKER`, `MCP-GITLAB`, `Chrome MCP`, `MCP-HUB`, `Figma-Framelink`. |
+-| `cli.json`               | Локальные настройки терминального интерфейса; файл не хранится в репозитории и не заменяется патчами.                                                                |
+-| `plugins/`               | Локальные плагины OpenCode 2.                                                                                                                                        |
+-| `skills/`                | Общие скиллы агента.                                                                                                                                                 |
+-| `scripts/task-report.py` | Скрипт отчёта по задаче.                                                                                                                                             |
++| Путь                     | Назначение                                                                                                                                                    |
++| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| `AGENTS.md`              | Глобальные правила: исследование исходников, проверка изменений, источники требований для ревью и Git.                                                        |
++| `opencode.jsonc`         | Модели, провайдеры (`copilot`, `openai`), разрешения и шесть MCP: `MCP-WIKI`, `MCP-KAITEN` (отключён), `MCP-XTRACKER`, `MCP-GITLAB`, `Chrome MCP`, `MCP-HUB`. |
++| `cli.json`               | Локальные настройки терминального интерфейса; файл не хранится в репозитории и не заменяется патчами.                                                         |
++| `plugins/`               | Локальные плагины OpenCode 2.                                                                                                                                 |
++| `skills/`                | Общие скиллы агента.                                                                                                                                          |
++| `scripts/task-report.py` | Скрипт отчёта по задаче.                                                                                                                                      |
+ 
+ ### Разрешения и политики
+ 
+diff --git a/agents.README.md b/agents.README.md
+index 075fea0..fa40f46 100644
+--- a/agents.README.md
++++ b/agents.README.md
+@@ -32,7 +32,7 @@ OpenCode автоматически загружает `AGENTS.md` как общ
+ - **Вывод инструментов** (`Tool Output Selection`). Краткое представление удобно для навигации, но точные значения, код и ошибки проверяются по исходным данным.
+ - **Рабочие файлы** (`Working Files and Artifacts`). Полезные результаты сохраняются в подходящем месте; секреты не попадают в отчёты. Удалять можно только известные временные файлы текущей задачи, не чужую работу.
+ - **Форматирование и комментарии** (`Formatting`, `Code Comments`). Используется форматтер проекта только для изменённых файлов. Комментарии объясняют неочевидные причины и ограничения; посторонний cleanup не выполняется.
+-- **Проверки и ресурсы** (`Verification and Resources`). Ревью или просьба о коммите не разрешают сборку. Дорогие проверки требуют согласования; небольшие локальные тесты и статические проверки допустимы без него. В отчёте разделяются выполненные, невыполненные проверки, моки и реальная интеграция.
++- **Проверки и ресурсы** (`Verification and Resources`). Ревью или просьба о коммите сами по себе не разрешают сборку. Прямой запрос «собери проект» или «проверь, что сборка проходит» уже разрешает соответствующую сборку, без повторного согласования. Уточнение нужно только при существенной неоднозначности команды или объёма либо выходе за разрешённые границы. Дорогие проверки без такого разрешения согласуются отдельно; небольшие локальные тесты и статические проверки допустимы без него. В отчёте разделяются выполненные, невыполненные проверки, моки и реальная интеграция.
+ - **Следующие действия** (`User Actions`). Если действие остаётся пользователю, агент даёт короткий упорядоченный план.
+ 
+ ## Требования при ревью
