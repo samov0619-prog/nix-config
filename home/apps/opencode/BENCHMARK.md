@@ -17,6 +17,96 @@ and [data/rollback procedure](UPGRADE-240.md).
 Historical model-quality experiments and V1 behavior are retained in
 [archive/v1/BENCHMARK.md](archive/v1/BENCHMARK.md). They do not measure V2 quality.
 
+## Mac Permission Stats is personal-only (2026-11-30 follow-up)
+
+The user requested moving all active Permission Stats delivery and documentation
+out of Mac Common, while retaining it at home and in Mac personal. The corporate
+personal JSONC explicitly registers `./plugins/permission-stats`; the plugin bytes,
+`local.permission-stats` ID and existing state-file path/schema are unchanged.
+Common README no longer describes it. The separate `permissions` plugin remains
+in Common byte-identical. Retained source snapshots and prior patches are unchanged.
+
+All **54** focused Node tests pass, including the actual permission event-stream
+plugin unit test, explicit/custom-XDG registration, Common/personal separation,
+Linux/Darwin home wiring, requirements and Git guards, and old/new patch fixtures.
+The home personal layer and four Linux/Darwin × todo-on/off module-output snapshots
+are identical before/after this move; no home source or activation change is needed
+for this task. The adjusted personal-layer runtime fixture passes AST syntax only;
+native runtime/registry loading was not rerun.
+
+The paired incremental patches use the expected outputs of the previously issued
+Git Workflow and native Git policies patches, not an independently confirmed newer
+live Mac snapshot. The supplied personal JSONC retains its layout and only adds
+`plugins`; Common JSONC, CLI, instructions, models/MCP and permissions are unchanged.
+Disposable full-tree checks cover exact application/reversal, duplicate refusal
+and atomic refusal for conflicts in each changed path, including the new file.
+Five paths change across two directories; all 30 other files and existing journal
+sentinels remain unchanged. Patches/hashes are retained under
+`macos/updates/opencode-permission-stats-*`.
+
+The two directories are not one transaction. Instructions preflight both patches
+and remove the Common copy before enabling personal, between tasks, to avoid two
+active subscriptions. Existing journals stay in place. No builds, activation,
+live Mac/model/MCP checks or task commits were performed.
+
+## Native Git permissions/policies only (2026-11-30 follow-up)
+
+The user requested removal of the additional git-offline plugin everywhere in the
+active delivery. Home no longer installs it and its active source is deleted;
+Mac export excludes the retained historical source. The Common human guide no
+longer contains the note about personal Git workflow. No replacement plugin or
+environment hook is introduced. Internal todo Git-process settings are unrelated
+and unchanged.
+
+All **51** focused Node source/evaluation tests pass, including actual
+Linux/Darwin module declarations, custom XDG, native permission/policy guards,
+retained-source fingerprints, old/new Mac patch fixtures and requirements.
+The 138 home permissions and 28 policies retain their exact pre-removal semantic
+fingerprint and ordering; the complete evaluated home settings are unchanged.
+Both modified Python runtime fixtures pass AST syntax checks; their updated
+runtime scenarios were not executed.
+
+The new Common-only patch uses the expected output of the previously delivered
+Git-workflow Common patch over `trf (2).zip`. Application of that prerequisite
+patch has not been independently confirmed. Exactly three paths change: two
+guides and the deleted plugin. Disposable full-tree checks confirm all 32 other
+archive files, personal content and journal sentinels remain unchanged. Exact
+forward/reverse, duplicate refusal and atomic refusal for each conflicting file
+pass. All earlier patches, original archive and retained source hashes remain
+unchanged. Delivery and hashes are in `macos/updates/opencode-native-git-policies-*`.
+
+This intentionally removes the shell environment's blanket transport/lazy-fetch
+restriction. Policies still hard-deny matching tool resources over saved Always,
+but command matching is not a network sandbox for arbitrary nested code.
+No builds, activation, live Mac/plugin checks, real model/MCP calls or commits
+were performed.
+
+## Personal-only Git workflow (2026-11-30 follow-up)
+
+After the user confirmed the engineering/Common and personal R2 patches, the
+follow-up uses their supplied `trf (2).zip` as its exact base. Git workflow is now
+personal on both home and corporate Mac, read from `git-workflow.md` without
+requiring `engineering` for Git alone. Home preserves its existing consent/style
+and history-conditional ticket rule; corporate preserves the FBDC/current-task
+convention and the explicit exception for another person's branch/style.
+General textual network bans are removed; permissions/policies and git-offline
+remain unchanged.
+
+All **49** focused source/evaluation tests pass: instruction layers, personal
+layers, actual Linux/Darwin module wiring with custom XDG, Mac export and old/new
+patch fixtures, Git approval/offline rules and requirements-source guards.
+The disposable full-archive check verifies exact forward/reverse trees, duplicate
+refusal and atomic refusal for a conflict in each of seven changed files.
+All 28 other archived files remain byte-identical, as do Tools, the user's
+Report List Formatting section, existing journal sentinels and all prior patches.
+The original archive is unchanged. The new patches and full base/result hashes
+are retained under `macos/updates/opencode-git-workflow-*`.
+
+Formatting uses the installed editor Prettier CLI (currently 3.10.1; the documented
+3.9.5 is a historical snapshot, not a pin) and pinned `nix fmt` for the two Nix
+files. No builds, activation, live Mac/model/MCP checks or commits were performed;
+text/source checks do not establish model compliance or installed HM contents.
+
 ## Shared README review follow-up (2026-11-29)
 
 The user confirmed six configured MCP servers including disabled Kaiten, without
@@ -1815,6 +1905,10 @@ deletion path or very-long-pattern readability.
 
 ## Accounting limits
 
+Historical report behavior below is retained as evidence, not a current deployment
+instruction. The 2026-11-30 simplification removes the report and task-log workflow
+from active home/Mac exports, without deleting journals or archived source.
+
 `opencode-task-report` opens a SQLite read-only URI and a snapshot transaction.
 It detects `session_v2`/`session_message`, preferring V2 for the requested session,
 otherwise retains legacy `session`/`message`/`part` and saved ledger handling.
@@ -1853,3 +1947,72 @@ The configured 212000 soft-input ceiling is not a proof of usable context or a
 hard cap on individual request sizes. Checks happen between steps. Work High /
 Plan XHigh and Explore Max remain hypotheses to compare on repeated frozen
 real tasks, including children, corrections, cache and compaction.
+
+## 2026-11-30: conditional engineering skill and retired task logging
+
+Implemented the wording agreed with the user: short common instructions retain
+search, confidentiality, no-bypass boundaries, user follow-up and explicit skill
+routing. `engineering` carries design choices, architecture, formatting, tests,
+comments and the appropriate Git variant. Corporate requirements move there too.
+Personal Mac Git consent/FBDC convention stays in `opencode-local/git-workflow.md`,
+loaded before non-read-only Git work; Downloads is personal only.
+
+The active Task Log skill, home task-report script/wrapper and report-only tests
+are removed. Mac export no longer installs either file. Runtime fixtures no
+longer invoke the retired reporter; independent logger assertions read raw
+journals instead. Retained `macos/sources`, issued patches, legacy seeds and user
+data are not deleted. Routing prompts and read permissions are behavioral guidance,
+not proof of model compliance or a new sandbox.
+
+Completed without builds or activation:
+
+- **66 passing tests** across `test_instruction_layers.mjs`, `test_macos_export.mjs`,
+  `test_home_wiring.mjs`, `test_personal_layers.mjs`, `test_model_calls_disabled.mjs`,
+  `test_goal_approach.mjs`, `test_delegated_review.mjs`,
+  `test_delegated_review_chrome.mjs` and `test_problem_brief.mjs`.
+  They exercise actual pure Nix/module/export outputs, Linux/Darwin wiring and
+  custom XDG paths; package construction is stubbed, not a Home Manager build.
+  Existing unrelated personal/environment/review/output-selection fingerprints,
+  protected settings/plugins and historical acceptance hashes are retained.
+  A direct before/after comparison also confirms byte-identical moved Git and
+  personal task-convention sections, the first six architecture rules, and the
+  corporate requirements section apart from its updated source reference.
+- The broader `test_task_workflows.mjs` has **5 passes and 1 existing failure**:
+  it expects obsolete `task-analysis.README.md` wording. The same failure was
+  reproduced from unchanged HEAD sources in an isolated fixture; no unrelated
+  workaround or expectation change was made.
+- Common patch verified against all 16 files of user archive `trf (1).zip` after
+  exact R3 apply: six changed paths (including two removals and one addition),
+  all other bytes preserved, including live six-MCP JSONC and mutable CLI.
+  Personal patch verified against the previous explicit export, not a new live
+  Mac snapshot. Both forward checks and reverse restoration passed; unit tests
+  also cover repeat/conflicting apply refusal without partial writes and preserve
+  a synthetic existing user journal. Prior issued patches retain their hashes.
+- Prettier, pinned `nix fmt -- --check`, Ruff formatting and Python AST parsing
+  passed on the changed files. No formatter or syntax check establishes runtime/
+  model behavior. Running the ten relevant test files together yielded 71 passes
+  and only the one independently reproduced baseline failure described above.
+
+Retained patch evidence:
+`macos/updates/opencode-engineering-2026-11-30.verification.json`.
+The patch pair is incremental, not a replacement for the user's JSONC or personal
+directory. Follow `git apply --check` and stop on divergence; no forced application.
+No build, activation, live model/MCP call or full runtime fixture was run.
+
+### Personal patch R2: supplied rules and matching home tooling
+
+The user supplied a newer `AGENTS-personal.md` with `Report List Formatting` and
+clarified that Mac personal tooling must match home. The replacement personal
+patch preserves that report section byte-for-byte and restores the exact home
+`Tools` section (`grep`/`glob` tools, `rg`/`fd` shell commands). Home/common sources
+and issued patches are unchanged by this follow-up; R2 replaces the previous
+personal patch, not an additional layer over it.
+
+Exact forward/reverse, repeat/conflict refusal and preservation checks passed on
+the supplied instruction file combined with the previous personal export for
+other paths. The original supplied file is untouched. README remains an older
+export baseline, so live `git apply --check` is still required.
+The existing export regression test now covers both personal revisions and
+compares the restored tooling section with the actual home source.
+All nine tests in `test_macos_export.mjs`, formatting and `git diff --check`
+passed for this follow-up; no build or activation was run.

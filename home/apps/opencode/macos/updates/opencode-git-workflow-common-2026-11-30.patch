@@ -1,0 +1,93 @@
+diff --git a/AGENTS.md b/AGENTS.md
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -2,9 +2,8 @@
+ 
+ ## Engineering Skill
+ 
+-- Before proposing a technical design, changing code or configuration, reviewing
+-  code, or performing Git operations beyond local read-only inspection, load the
+-  `engineering` skill. Do not load it for simple repository questions, file
++- Before proposing a technical design, changing code or configuration, or reviewing
++  code, load the `engineering` skill. Do not load it for simple repository questions, file
+   lookups or explanations that do not involve those activities.
+ - Reuse the skill if its current instructions are already in context.
+ 
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -169,7 +169,7 @@
+ | Путь                          | Назначение                                                                                                                                                    |
+ | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+ | `AGENTS.md`                   | Общие ограничения, поиск и условия загрузки инженерного скилла.                                                                                               |
+-| `skills/engineering/SKILL.md` | Выбор решений, архитектура, форматирование, тесты, комментарии, требования при ревью и Git.                                                                   |
++| `skills/engineering/SKILL.md` | Выбор решений, архитектура, форматирование, тесты, комментарии и требования при ревью.                                                                        |
+ | `opencode.jsonc`              | Модели, провайдеры (`copilot`, `openai`), разрешения и шесть MCP: `MCP-WIKI`, `MCP-KAITEN` (отключён), `MCP-XTRACKER`, `MCP-GITLAB`, `Chrome MCP`, `MCP-HUB`. |
+ | `cli.json`                    | Локальные настройки терминального интерфейса; файл не хранится в репозитории и не заменяется патчами.                                                         |
+ | `plugins/`                    | Локальные плагины OpenCode 2.                                                                                                                                 |
+@@ -201,7 +201,7 @@
+ 
+ ### Скиллы
+ 
+-- `engineering` — перед проектированием технического решения, изменением кода или конфигурации, ревью и Git-операциями за пределами локального чтения. Для простых вопросов о репозитории не нужен. Согласованные формулировки на русском — в [пояснении правил](agents.README.md).
++- `engineering` — перед проектированием технического решения, изменением кода или конфигурации и ревью кода. Для простых вопросов о репозитории и самих Git-операций не нужен. Правила создания веток и коммитов задаются в личном слое. Согласованные формулировки на русском — в [пояснении правил](agents.README.md).
+ - `git-regression-rollback` — временно откатывает недавние коммиты с сохранением изменений в stash, только после явного разрешения пользователя.
+ - `code-patterns-skill-generator` — исследует соглашения проекта, показывает черновик для подтверждения и создаёт или обновляет `.opencode/skills/<name>/SKILL.md`. Вызов: «Загрузи скил code-patterns-skill-generator и создай скил: <тема>».
+ 
+diff --git a/agents.README.md b/agents.README.md
+--- a/agents.README.md
++++ b/agents.README.md
+@@ -4,7 +4,7 @@
+ 
+ ## Что загружается
+ 
+-`AGENTS.md` содержит общие ограничения, правила поиска и условия загрузки скилла. Перед проектированием технического решения, изменением кода или конфигурации, ревью кода и Git-операциями за пределами локального чтения агент загружает `engineering`.
++`AGENTS.md` содержит общие ограничения, правила поиска и условия загрузки скилла. Перед проектированием технического решения, изменением кода или конфигурации и ревью кода агент загружает `engineering`.
+ 
+ Простой вопрос о репозитории, поиск файла или объяснение без этих действий не требуют скилла. Если его актуальные инструкции уже есть в контексте, повторная загрузка не нужна. Загруженный скилл остаётся в контексте разговора — последующий простой вопрос не выгружает его автоматически.
+ 
+@@ -77,9 +77,7 @@
+ 
+ ## Git
+ 
+-`Git Workflow` тоже находится в инженерном скилле. Локальные `status`, `diff` и чтение истории сами по себе его загрузки не требуют.
+-
+-Коммит — только по отдельной явной просьбе. `git commit` остаётся на `Ask`, не `Always`. Перед созданием ветки или коммитом агент смотрит личную Git history и следует её стилю; при отсутствии номера задачи спрашивает его. Сетевые операции Git выполняет пользователь. Личные соглашения не являются частью Common.
++Правила создания веток и коммитов не входят в Common или инженерный скилл: каждый задаёт их в личном слое. Git-операции сами по себе не требуют загрузки `engineering`. Техническая защита Git остаётся в permissions/policies и плагине `git-offline`; её настройки не меняются.
+ 
+ ## Действия пользователя
+ 
+diff --git a/skills/engineering/SKILL.md b/skills/engineering/SKILL.md
+--- a/skills/engineering/SKILL.md
++++ b/skills/engineering/SKILL.md
+@@ -1,6 +1,6 @@
+ ---
+ name: Engineering
+-description: Use before proposing a technical design, changing code or configuration, reviewing code, or performing Git operations beyond local read-only inspection. Not for simple repository questions or file lookups.
++description: Use before proposing a technical design, changing code or configuration, or reviewing code. Not for simple repository questions or file lookups.
+ ---
+ 
+ # Engineering
+@@ -115,22 +115,3 @@
+   or permission to claim task conformance. Keep source IDs/revisions/sections and
+   agreed clarifications with the assessment; check material requirements even
+   when code looks technically sound.
+-
+-## Git Workflow
+-
+-These corporate rules take precedence over general Git workflow defaults.
+-
+-- Create Git commits ONLY after a separate explicit user request to commit the
+-  current task changes. Review, completion and checkpoint requests do not authorize
+-  a commit. Without that request, leave changes uncommitted and report their state.
+-- Keep `git commit` permission at Ask; do not request or save Always approval for it.
+-- ALWAYS match my personal branch and commit style.
+-- Before creating a branch or commit, discover it via this command:
+-  `git log --author="$(git config user.name)" --oneline --branches --remotes -n 15`
+-- FOLLOW ONLY these patterns, UNLESS explicitly told to work on someone else's branch or style.
+-- ALWAYS ASK for the task/ticket number if missing in the context, BEFORE creating a branch/commit.
+-- The ticket identifier must come ONLY from the user's discovered git history or from
+-  what the user explicitly provides. Otherwise, ASK.
+-- NEVER ATTEMPT remote Git operations, including `git push`, `git pull`, and `git fetch`.
+-  All network syncs must be done by me manually, including operations requiring authentication.
+-- IF remote sync is critical AND I haven't mentioned updating it (e.g. "synced"), ALWAYS ASK me to sync.

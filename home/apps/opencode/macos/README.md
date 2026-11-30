@@ -7,6 +7,140 @@
 
 ## Текущий staging-export Common/personal
 
+### Permission Stats только в personal
+
+Последующее решение 2026-11-30: `permission-stats` и его документация удалены
+из Mac Common. Плагин с тем же ID `local.permission-stats` и неизменённым кодом
+подключается личным JSONC: `"plugins": ["./plugins/permission-stats"]`.
+Путь и формат `permission-history.jsonl` не меняются; старые журналы сохраняются.
+Дома всё остаётся как есть. Отдельный плагин `permissions` остаётся в Common,
+его исходники и настройки не менялись.
+
+Два новых патча — поверх результатов предыдущих Git Workflow и native Git policies
+патчей, а не непосредственно исходного `trf (2).zip`:
+
+- [Common](updates/opencode-permission-stats-common-2026-11-30.patch) — убирает
+  файл плагина и его описание из общего README.
+- [Personal](updates/opencode-permission-stats-personal-2026-11-30.patch) —
+  добавляет тот же плагин, его `plugins` entry и документацию в personal.
+- [Порядок применения](updates/opencode-permission-stats-2026-11-30.README.md),
+  [хеши и проверки](updates/opencode-permission-stats-2026-11-30.verification.json).
+
+Старые патчи не переписывались. Применение последних патчей на Mac не подтверждено;
+перед новым изменением нужно сверить цепочку по инструкции.
+
+### Штатная Git-защита без плагина
+
+Последующее решение 2026-11-30: `git-offline` удалён из действующей домашней
+и Mac-поставки. Git permissions/policies не меняются. Проверки команд действуют
+поверх Always, но не заменяют сетевую песочницу; транспортного запрета и отключения
+автоматической догрузки объектов через shell environment больше нет.
+Из `agents.README.md` убрано лишнее пояснение о личном Git Workflow.
+Сохранённые исходники Mac и старые результаты ниже — история, не инструкция
+восстановления плагина.
+
+Новый [Common-патч](updates/opencode-native-git-policies-2026-11-30.patch) рассчитан
+**поверх Common-патча переноса Git Workflow**, выданного в предыдущем ответе.
+Если после `trf (2).zip` он ещё не применён, сначала нужен предыдущий Common-патч.
+Personal этим изменением не затрагивается; его предыдущий патч остаётся актуален.
+[Инструкция](updates/opencode-native-git-policies-2026-11-30.README.md),
+[хеши и проверки](updates/opencode-native-git-policies-2026-11-30.verification.json).
+Старые патчи не переписывались. Дома удаление подготовлено в HM, без activation.
+
+### Git Workflow только в личном слое
+
+Последующее решение 2026-11-30: Git Workflow исключён из общего `engineering`.
+Правила согласования Git-действий и стиль коммитов находятся только в personal,
+в `git-workflow.md`, дома и на корпоративном Mac. Сам Git больше не требует
+загрузки `engineering`. Корпоративный `FBDC-<number>` и домашний условный запрос
+номера задачи сохранены. Текстовый запрет сетевых Git-операций убран из правил;
+permissions/policies и `git-offline` не меняются.
+
+Пользователь применил предыдущие патчи и прислал `trf (2).zip`. Новые патчи
+**поверх этого снимка**, не вместо прежнего R2:
+
+- [Common](updates/opencode-git-workflow-common-2026-11-30.patch) — четыре файла:
+  `AGENTS.md`, `README.md`, `agents.README.md`, `skills/engineering/SKILL.md`.
+- [Personal](updates/opencode-git-workflow-personal-2026-11-30.patch) — три файла:
+  `AGENTS-personal.md`, `README.md`, `git-workflow.md`. `Tools` и пользовательский
+  `Report List Formatting` сохраняются побайтно.
+- [Порядок применения](updates/opencode-git-workflow-2026-11-30.README.md) и
+  [хеши/проверки](updates/opencode-git-workflow-2026-11-30.verification.json).
+
+Дома изменения подготовлены в HM-исходниках; применение выполняет пользователь.
+Пункты ниже описывают предыдущий этап, уже применённый на Mac.
+
+### Условные инженерные правила 2026-11-30
+
+Текущее изменение заменяет постоянно загружаемые инженерные правила коротким
+`AGENTS.md` и штатным скиллом `engineering`. Поиск, две общие границы и действия
+пользователя остаются в общем файле; архитектура, выбор решений, тесты,
+форматирование, комментарии, Git и требования при ревью — в скилле.
+Условия загрузки перечислены явно; простые вопросы о репозитории его не требуют.
+Русский согласованный текст — [agents.README.md](agents.README.md).
+
+Task Log, `task-summary-log`, `promptLogs` workflow и `scripts/task-report.py`
+исключаются из действующей поставки. Существующие логи, исторические снимки,
+выданные патчи, JSONC/MCP/providers, plugins и mutable CLI не удаляются и не меняются.
+Личные Git-соглашения и Downloads не входят в командный патч.
+
+Новые инкрементальные патчи:
+
+- [Командный](updates/opencode-engineering-2026-11-30.patch): `AGENTS.md`,
+  `README.md`, `agents.README.md`, новый `skills/engineering/SKILL.md`;
+  удаляет `scripts/task-report.py` и `skills/task-summary-log/SKILL.md`.
+- [Личный R2](updates/opencode-personal-engineering-2026-11-30-r2.patch):
+  `AGENTS-personal.md`, `README.md`, новый `git-workflow.md`.
+  Основан на присланном personal-файле: сохраняет добавленный
+  `Report List Formatting` побайтно и восстанавливает личный `Tools`
+  по уточнению пользователя.
+  [Отдельная инструкция R2](updates/opencode-personal-engineering-2026-11-30-r2.README.md).
+  Прежний личный патч сохранён как история; R2 применяется вместо него, не поверх.
+- [Проверка и SHA256](updates/opencode-engineering-2026-11-30.verification.json):
+  точные входные/выходные хеши, forward/reverse и сохранность остальных файлов.
+
+База Common — результат
+`updates/opencode-review-followup-2026-11-29-r3.patch`; не применять повторно старые
+патчи. База личных правил R2 — присланный `AGENTS-personal.md`, база README —
+предыдущий экспорт personal; архив `trf (1).zip` его не содержит.
+Несовпадение `git apply --check` означает остановку и сверку
+текущего файла, а не принудительное применение.
+
+1. Перенести оба новых патча в `~/Downloads/` на Mac. Сохранить приватные копии
+   затрагиваемых существующих файлов; не заменять общий JSONC сохранённым экспортом.
+2. Из `~/.config/opencode` проверить и применить только командный патч:
+
+   ```fish
+   cd ~/.config/opencode
+   git apply --check ~/Downloads/opencode-engineering-2026-11-30.patch
+   and git apply ~/Downloads/opencode-engineering-2026-11-30.patch
+   ```
+
+3. Отдельно из `~/.config/opencode-local` проверить и применить личный патч:
+
+   ```fish
+   cd ~/.config/opencode-local
+   git apply --check ~/Downloads/opencode-personal-engineering-2026-11-30-r2.patch
+   and git apply ~/Downloads/opencode-personal-engineering-2026-11-30-r2.patch
+   ```
+
+4. Просмотреть изменения: Common не содержит личного Downloads/FBDC convention;
+   личный `AGENTS-personal.md` ссылается на `git-workflow.md`. `cli.json`, JSONC,
+   плагины и существующие журналы не должны измениться. Оставшиеся пустые каталоги
+   `scripts/` или `skills/task-summary-log/` не мешают работе; чистить их не требуется.
+5. Выполнить `/reload` при необходимости, без перезапуска сервиса ради конфигурации.
+   В новой сессии `engineering` должен быть в списке скиллов: простой вопрос
+   не требует его загрузки, проектирование/правка/ревью требуют. При Git-изменениях
+   дополнительно читается личный файл. Само наличие правила не доказывает, что
+   конкретная модель ему последует; живая проверка ещё не выполнена.
+
+66 focused source/export/wiring tests прошли. На копии пользовательского архива
+после R3 проверены точное применение, обратное восстановление и сохранность всех
+остальных файлов, включая шесть MCP и CLI. Личный R2 проверен на присланном
+`AGENTS-personal.md` и прежней базе README. Автотест также проверяет отказ повторного и конфликтного
+применения без частичной записи. Старые патчи сохранены побайтно.
+Сборка, применение и model/MCP runtime-проверки не запускались.
+
 `export.nix` и `../scripts/export-macos.py` готовят отдельный пакет из свежего `trf`,
 без обновления seed/R3 и без установки. В нём сохранены team settings/policies,
 `git-offline`, семь MCP, shared skills и исторические acceptance artifacts;
@@ -301,15 +435,19 @@ R3 прошёл apply/check, сравнение с тогдашним экспо
 ## Исходники инструкций
 
 Самостоятельный Mac-конфиг и HM на Mac — разные варианты установки. Для
-самостоятельного порта `../config/instructions.nix` предоставляет два результата:
+самостоятельного порта `../config/instructions.nix` предоставляет результаты:
 
 - `corporate` → `opencode/AGENTS.md`: нейтральное ядро `config/AGENTS.common.md` +
-  правила требований/Git из `config/AGENTS.corporate.md`, без домашних правил и
+  правила выбора вывода из `config/AGENTS.corporate.md`, без домашних правил и
   личных агентов/routing, Goals, Fish или reviewer-зависимостей.
 - `corporatePersonal` → `opencode-local/AGENTS-personal.md`: переносимые личные
   правила из `config/AGENTS.md` + Mac-specific workflow из
   `config/AGENTS.corporate-personal.md`. Здесь нет `nsh`, Nix/HM, `NSH_FLAKE`,
   домашнего checkout или домашних policy/scratch-путей.
+- `corporateEngineering` → `opencode/skills/engineering/SKILL.md`: согласованное
+  инженерное ядро + командные требования к ревью и Git.
+- `corporatePersonalGit` → `opencode-local/git-workflow.md`: личные Git-соглашения
+  Samov и FBDC convention; читается по условию в личных правилах.
 
 Выбор делается по **способу установки**, не `isDarwin`. HM всегда устанавливает
 варианты `homeBase` и `homePersonal` раздельно, даже на Mac, и никогда не включает
@@ -317,18 +455,20 @@ R3 прошёл apply/check, сравнение с тогдашним экспо
 инструкции. Остальные файлы/skills/settings экспортируются явным allowlist
 `export.nix`, а не копированием домашнего конфига.
 
-Подготовить только два instruction-файла на машине с этим Nix-репозиторием
+Подготовить четыре файла правил на машине с этим Nix-репозиторием
 (Fish; без сборки, установки и изменения живой конфигурации):
 
 ```fish
 set rules /home/samov/nix-config/home/apps/opencode/config/instructions.nix
 set stage (mktemp -d /tmp/opencode/opencode-instructions.XXXXXX)
-mkdir -p "$stage/opencode" "$stage/opencode-local"
+mkdir -p "$stage/opencode/skills/engineering" "$stage/opencode-local"
 nix eval --offline --raw --file "$rules" corporate > "$stage/opencode/AGENTS.md"
 nix eval --offline --raw --file "$rules" corporatePersonal > "$stage/opencode-local/AGENTS-personal.md"
+nix eval --offline --raw --file "$rules" corporateEngineering > "$stage/opencode/skills/engineering/SKILL.md"
+nix eval --offline --raw --file "$rules" corporatePersonalGit > "$stage/opencode-local/git-workflow.md"
 ```
 
-1. Проверить оба результата и diff относительно актуального Mac-снимка, сохраняя
+1. Проверить результаты и diff относительно актуального Mac-снимка, сохраняя
    последующие командные/личные изменения. Nix на самом Mac не нужен.
 2. Включить только согласованные результаты в новый scoped patch/пакет; не
    переносить весь `config/`, `AGENTS*.md` по маске или установленный HM `AGENTS.md`.
@@ -356,11 +496,9 @@ Kaiten. Личный Mac-слой Samov задаёт `FBDC-<number>` для но
 остальной формат берётся из Git history, но старый `KT-…` не возвращает прежний
 префикс. История, существующие ветки и логи не переименовываются.
 
-Источник `../skills/task-summary-log/SKILL.md` подготовлен из свежего Mac-снимка
-для отдельного переноса в `opencode/skills/task-summary-log/SKILL.md`; HM его не
-устанавливает. Ключ необязателен, новые имена — `FBDC-123456_<short-name>.md`;
-существующий лог обновляется на месте после проверки соответствия задачи.
-Перед созданием проверяются и прежние имена, чтобы не дублировать логи.
+Task Log и его скилл удалены из поставки 2026-11-30 по запросу пользователя.
+Прежние файлы журналов не переименовываются и не удаляются. Исторические исходники
+в `sources/` и seed не устанавливаются этим workflow.
 
 Это правка инструкций, не удаление `MCP-KAITEN` или его env-переменных.
 Seed/R3 и исходный ZIP не менялись; новый staging-export проверен, живая Mac-приёмка не выполнена.
@@ -477,19 +615,15 @@ Mac-настройки громкости/paste/sidebar отдельно от к
 но **не** кастомизирует звук и не входит в официальный Mac binary. Установка
 домашней HM-конфигурации не меняет этот самостоятельный порт.
 
-Запросы edit/shell сохранены, исключения для task logs/date сохранены. Git-сеть
+Запросы edit/shell сохранены. Git-сеть
 остаётся за пользователем по корпоративным правилам; локальный `git-offline`
 plugin дополнительно отключает Git transports и lazy fetch в shell subprocesses.
 Это не sandbox для произвольного shell-кода.
 
-`model-calls` сохраняет модели отдельных session-вызовов, включая нейминг,
-generation, compaction и HTTP retries, в приватный XDG state
-`opencode/model-calls/<session>.jsonl`. Просмотр той же утилитой (Fish):
-
-```fish
-python3 ~/.config/opencode/scripts/task-report.py --recent 5
-python3 ~/.config/opencode/scripts/task-report.py --session <session-id>
-```
+Исторический `model-calls` сохранял модели отдельных session-вызовов, включая
+нейминг, generation, compaction и HTTP retries, в приватный XDG state
+`opencode/model-calls/<session>.jsonl`. Новая поставка не добавляет этот плагин.
+Утилита task-report удалена из действующего экспорта; старые данные остаются.
 
 Указаны resolved model/variant и API model/effort, если доступны. Это попытки
 отправки, не доказательство завершения/billing; HTTP status означает headers.

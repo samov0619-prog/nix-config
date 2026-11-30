@@ -31,7 +31,13 @@ Linux HM-сборка, пересборка reporting-script fix и isolated run
 
 Личный JSONC не определяет providers, MCP, общие safety policies или CLI-настройки.
 Домашние routing/limits/audio и отдельно установленные plugins не заменяются.
-Семь MCP и `git-offline` остаются в базе Mac-конфига. Общая конфигурация не должна
+Модели, MCP и нативные Git permissions/policies остаются в базе Mac-конфига.
+По последующему решению `git-offline` исключён из действующей домашней и Mac-поставки.
+Permission Stats на Mac подключён личным JSONC через
+`plugins = [ "./plugins/permission-stats" ]`; его код и документация не входят
+в Common. Домашний глобальный путь и `opencode-permission-stats` не меняются.
+Отдельный `permissions` с интерфейсом Always-грантов остаётся в Common.
+Общая конфигурация не должна
 ссылаться на файлы этого дополнения; без него Common должен работать самостоятельно.
 
 ## Подключение
@@ -58,11 +64,20 @@ set -gx OPENCODE_CONFIG "$HOME/.config/opencode-local/opencode.jsonc"
 `OPENCODE_CONFIG_DIR` на личную папку не направляется. `cli.json` остаётся отдельным
 пользовательским файлом: звук, UI и голосовой ввод этим JSONC не переопределяются.
 
-Общие инженерные правила вынесены в `AGENTS.common.md`. Goals, Fish, collaboration
+Поиск, границы и условие загрузки находятся в `AGENTS.common.md`; инженерные
+правила — в условно загружаемом `engineering`. Goals, Fish, collaboration
 и личное routing — в `AGENTS.md`; домашний review-workflow — в `AGENTS.review.md`.
 `instructions.nix` отдельно предоставляет `homeBase`, `homePersonal`, их объединённый
-`home` для проверок, `corporate` и `corporatePersonal`. Git/requirements/
-task-log contracts сохранены, автоматический discussion-map routing удалён.
+`home` для проверок, `corporate` и `corporatePersonal`, а также варианты инженерного
+скилла и личного Git-файла дома и на Mac. `git-workflow.md` читается перед
+Git-операциями за пределами локального чтения без обязательной загрузки скилла.
+Правила согласования и стиль сохранены; дома номер задачи запрашивается только
+при таком соглашении в истории, на Mac нужен текущий `FBDC-<number>`.
+Текстовый запрет сетевых Git-операций убран, permissions/policies сохранены.
+Отдельный транспортный shell-hook больше не устанавливается.
+Requirements contracts остаются в корпоративном скилле;
+Task Log/task report удалены из поставки. Готовые файлы для передачи
+сохраняются в Downloads по личному правилу.
 
 Это пока **не завершённая приёмка Mac-конфига**: полный Common/export
 и shared skills подготовлены; типы затронутых discovery-ссылок сверены по выводу

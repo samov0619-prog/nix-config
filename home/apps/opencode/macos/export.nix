@@ -11,11 +11,8 @@ let
     "package.json"
     "package-lock.json"
     "agent-skills-review-checklist.md"
-    "plugins/git-offline/index.ts"
-    "plugins/permission-stats/index.ts"
     "plugins/permissions/state.ts"
     "plugins/permissions/tui.ts"
-    "scripts/task-report.py"
     "skills/git-regression-rollback/SKILL.md"
     "skills/code-patterns-skill-generator/SKILL.md"
   ];
@@ -51,7 +48,7 @@ in
       "opencode/AGENTS.md".text = instructions.corporate;
       "opencode/README.md".source = ./COMMON.md;
       "opencode/agents.README.md".source = ./agents.README.md;
-      "opencode/skills/task-summary-log/SKILL.md".source = ../skills/task-summary-log/SKILL.md;
+      "opencode/skills/engineering/SKILL.md".text = instructions.corporateEngineering;
       "opencode-local/README.md".source = ./PERSONAL.md;
       "opencode-local/delegated-review.README.md".source = ./DELEGATED-REVIEW.md;
       "opencode-local/delegated-review-chrome.README.md".source = ./DELEGATED-REVIEW-CHROME.md;

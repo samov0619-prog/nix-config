@@ -1,0 +1,31 @@
+{
+  "patch": "opencode-personal-engineering-2026-11-30-r2.patch",
+  "patchSha256": "8fa58ec9e6bf7f355fec797f3d5cc8b55a90f7ccea5099501034033eaee8da6b",
+  "inputFile": "AGENTS-personal.md",
+  "inputSha256": "1a4a0119918a8bfda7b826ab8755716ec4c79d0c295268e1e2b84e3cc135edaf",
+  "changedPaths": ["AGENTS-personal.md", "README.md", "git-workflow.md"],
+  "base": {
+    "AGENTS-personal.md": "1a4a0119918a8bfda7b826ab8755716ec4c79d0c295268e1e2b84e3cc135edaf",
+    "README.md": "96213f9feca38640b9784f92ee633aa987d1d2e1669bca8441dffe6e79c08b9a"
+  },
+  "result": {
+    "AGENTS-personal.md": "5187712af6262be6c0c2ed4df95854e0563fb7e97a0959dbdf46b69a5d8cc3da",
+    "README.md": "67a77604a50c5112b68b0d9f684d00836dff8d9f6c00f00c2dcbf85932802b45",
+    "git-workflow.md": "e975f301f552e530cb1ac44e578e64e9c3e481f31243775369be868ebc2403d8"
+  },
+  "preservedReportSection": "# Report List Formatting\n\n- In reports, summaries and MR comments, format every list as a proper Markdown\n  list: blank line before the list and between items, consistent marker \u2014\n  numbered `1.` for ordered steps, `-` (dash) for unordered points.\n- One issue per list item. Never merge independent findings, questions or\n  actions into a single bullet; split them into separate items instead.\n- Indent nested sub-items under their parent item so the list survives pasting\n  into GitLab and other Markdown renderers; if nesting breaks the target\n  renderer, flatten the list instead of mixing markers.\n",
+  "forwardCheck": true,
+  "exactOutput": true,
+  "reverseRestoresAllFiles": true,
+  "repeatApplyRefused": true,
+  "conflictingApplyAtomic": true,
+  "otherFilesPreserved": true,
+  "inputUntouched": true,
+  "limitations": [
+    "AGENTS-personal.md base is the supplied file; README remains the previous export baseline.",
+    "Use instead of the prior personal patch, not on top of it.",
+    "No live Mac activation or model checks."
+  ],
+  "toolsSectionMatchesHome": true,
+  "restoredToolsSection": "## Tools\n\n- ALWAYS use OpenCode's `grep` and `glob` tools for file searches; they are backed by `rg`.\n- In shell commands, ALWAYS use `rg` instead of `grep` and `fd` instead of `find`.\n\n"
+}

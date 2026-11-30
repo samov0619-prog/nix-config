@@ -36,6 +36,7 @@ export function homeWiring(
     in {
       base = module.programs.opencode.settings;
       baseText = files."opencode/AGENTS.md".text;
+      engineeringText = files."opencode/skills/engineering/SKILL.md".text;
       personalFiles = builtins.listToAttrs (map (name: {
         name = builtins.substring 15 (-1) name;
         value = builtins.getAttr name files;

@@ -1,5 +1,34 @@
 # OpenCode
 
+## Условные инженерные правила — 2026-11-30
+
+В исходниках подготовлено согласованное разделение: `AGENTS.common.md` содержит
+поиск, две общие границы и условие загрузки `engineering`; скилл содержит выбор
+решений, архитектуру, форматирование, тесты и комментарии. Он нужен перед
+техническим проектированием, изменением кода/конфигурации и ревью кода.
+Простой вопрос о репозитории и сами Git-операции его не требуют.
+Загруженный скилл не выгружается автоматически при смене темы разговора.
+
+Дома устанавливается общее инженерное ядро; Mac Common получает также требования
+при ревью. Git Workflow полностью личный дома и на Mac: читается отдельно
+из `opencode-local/git-workflow.md`. Дома сохранён условный запрос номера задачи,
+на Mac — подтверждённый `FBDC-<number>` и стиль из истории. Текстовый запрет сетевых
+Git-операций удалён из правил; permissions/policies сохранены. По последующему
+решению `git-offline` удалён из действующей домашней и Mac-поставки.
+Русский согласованный текст инженерного ядра — в [пояснении](macos/agents.README.md).
+Готовые файлы на передачу — в `~/Downloads/` только как личное предпочтение.
+На корпоративном Mac `permission-stats` подключается только личным JSONC;
+из Common удалены и плагин, и его описание. `permissions` остаётся общим.
+Домашняя установка `permission-stats` и команда `opencode-permission-stats` не меняются.
+
+Task Log, его скилл и `opencode-task-report` удалены из действующей поставки.
+Исторические снимки/патчи и существующие пользовательские данные не удаляются.
+Отключённый диагностический `model-calls` и permission/skill stats этим не меняются.
+Исторические результаты ниже не подтверждают новую раскладку или поведение модели.
+Эти изменения ещё не применены дома. Пользователь подтвердил применение прежних
+Mac-патчей; новый перенос Git Workflow рассчитан поверх присланного `trf (2).zip`.
+Инструкция применения — в [Mac README](macos/README.md#permission-stats-только-в-personal).
+
 > **Пользователь применил домашний HM target:** `opencode v2.4.0+44aed4f`,
 > service start/status возвращают `http://127.0.0.1:13420` (2026-11-23).
 > Пользователь подтвердил Free/Paid, смену темы, сохранность истории/вложений
@@ -147,14 +176,18 @@ HM устанавливает базовый `opencode/AGENTS.md` и личны�
 `config.xdg.configHome`. Разделение определяется способом установки, **не ОС**:
 Home Manager на Mac получает те же домашние правила, что и Linux.
 
-| Исходник                              | Назначение                                                                                                                           | Где используется                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `config/AGENTS.common.md`             | Нейтральные engineering/evidence, tools, files, formatting, verification, comments и user-action правила; без личных агентов/routing | База HM и Mac Common                            |
-| `config/AGENTS.md`                    | Личные Goals, точность, Fish, взаимодействие, delegation preferences и Git-consent                                                   | Личный слой HM и самостоятельного Mac-конфига   |
-| `config/AGENTS.home.md`               | Nix/HM и `nsh`, `/tmp/opencode`, `~/.opencode/plan`, условный запрос ticket по Git history                                           | Только база HM, Linux или Mac                   |
-| `config/AGENTS.review.md`             | Личный домашний review-workflow и прямые пути в `opencode-local`                                                                     | Только личный слой HM                           |
-| `config/AGENTS.corporate.md`          | Источники ТЗ, Git/ticket и task-log contracts; без личных policies и Fish/Nix                                                        | Только самостоятельный Mac-конфиг               |
-| `config/AGENTS.corporate-personal.md` | Личный review-workflow с путями `~/.config/opencode-local/`                                                                          | Только личный слой самостоятельного Mac-конфига |
+| Исходник                                | Назначение                                                                       | Где используется                                |
+| --------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `config/AGENTS.common.md`               | Поиск, общие границы, условие загрузки engineering и действия пользователя       | База HM и Mac Common                            |
+| `skills/engineering/SKILL.md`           | Согласованное инженерное ядро; Git добавляется явной сборкой                     | HM и Mac Common                                 |
+| `config/git-personal.md`, `git-home.md` | Личный Git-consent и условный запрос ticket по history                           | Только домашний engineering                     |
+| `config/engineering-corporate.md`       | Командные требования к ревью и Git                                               | Только Mac engineering                          |
+| `config/AGENTS.md`                      | Личные Goals, точность, Fish, взаимодействие, delegation preferences и Downloads | Личный слой HM и самостоятельного Mac-конфига   |
+| `config/AGENTS.home.md`                 | Nix/HM и `nsh`, `/tmp/opencode`, `~/.opencode/plan`                              | Только база HM, Linux или Mac                   |
+| `config/AGENTS.review.md`               | Личный домашний review-workflow и прямые пути в `opencode-local`                 | Только личный слой HM                           |
+| `config/AGENTS.corporate.md`            | Точный выбор представления вывода инструментов                                   | Только самостоятельный Mac-конфиг               |
+| `config/git-corporate-personal.md`      | Личный FBDC convention; вместе с git-personal формирует git-workflow.md          | Только личный слой самостоятельного Mac-конфига |
+| `config/AGENTS.corporate-personal.md`   | Личный review-workflow с путями `~/.config/opencode-local/`                      | Только личный слой самостоятельного Mac-конфига |
 
 Результаты `instructions.nix`: `homeBase` = common + home;
 `homePersonal` = personal + review; `home` = оба для regression-проверок;
@@ -166,15 +199,13 @@ Todo остаётся отдельным домашним opt-in в `todo.nix`; 
 `archive/decision-support/` и не устанавливается. Policies `review-analysis.md` и
 `review-system.md` переносимы; их подключение/пути различаются по среде.
 
-Guard прежних 68 домашних пунктов восстанавливает только явно изменённые
-path/delegation и build-approval фрагменты и сверяет исходный хеш остальных правил.
-Прямой запрос собрать проект или проверить его сборку уже разрешает эту сборку,
-без повторного согласования; общий запрос ревью или коммита — нет. Это правило
-из `AGENTS.common.md` одинаково действует дома и в Mac Common, без изменений personal.
-Общие правила комментариев перенесены из личного Mac-слоя и теперь
-действуют также дома. Проверки состава, обеих веток HM и отсутствия перекрёстного
-загрязнения: `tests/test_instruction_layers.mjs`. Runtime-fixture также читает
-готовые варианты, а не один частичный source. Это не проверка поведения модели.
+После согласованного квиза общий guard прежних 68 пунктов заменён проверками новых
+контрактов и хешами незатронутых личных/environment/review правил. Engineering
+требует автоматические тесты для нового/изменённого поведения и разрешает нужные
+проверки затронутой части, включая сборку, без отдельного согласования. Существенные
+затраты и расширение задачи согласуются отдельно; ограничения конкретного проекта
+сохраняются. Состав, Linux/Darwin wiring и разделение слоёв проверяются в
+`tests/test_instruction_layers.mjs`; это не проверка поведения реальной модели.
 
 Mac-экспорт берёт **только** `corporate` и
 `corporatePersonal` по [инструкции](macos/README.md#исходники-инструкций).
@@ -182,11 +213,10 @@ Mac-экспорт берёт **только** `corporate` и
 `AGENTS*.md`. R3 source overlay и уже выпущенный R3-патч остаются исторической
 базой: это разделение само по себе не создаёт и не применяет новый Mac-патч.
 
-В Mac-исходниках нового экспорта требования/task-log переведены на XTracker,
+В Mac-исходниках нового экспорта требования переведены на XTracker,
 а личный Mac-слой Samov задаёт `FBDC-<number>` для новых веток/коммитов, независимо
-от старых `KT-…` в history. `skills/task-summary-log/SKILL.md` — только для
-самостоятельного Mac-экспорта; HM его не устанавливает. Существующие логи,
-seed/R3 и MCP-подключения не менялись. Границы переноса — в [Mac README](macos/README.md#xtracker-и-ключи-задач).
+от старых `KT-…` в history. Лог задач больше не поставляется. Существующие логи,
+seed/R3 и MCP-подключения не менялись.
 
 Применение домашнего изменения после review:
 
@@ -912,11 +942,11 @@ instructions are reused rather than loading the same skill on every follow-up.
 Built-in `opencode`/`report` are not overridden. These rules remain model guidance,
 not a deterministic classifier; use skill statistics to check false positives.
 
-Нативные `tool.use` policies запрещают сетевые Git-команды даже поверх Always.
-`plugins/git-offline.ts` через shell `create.before` задаёт `GIT_ALLOW_PROTOCOL=""`,
-`GIT_NO_LAZY_FETCH=1`, `GIT_TERMINAL_PROMPT=0`, в том числе для составных команд
-и `git -C`. Это дополнительная transport-защита, **не sandbox** для произвольного
-shell/env override. Сеть Git выполняет пользователь.
+Нативные `tool.use` policies блокируют предусмотренные шаблонами сетевые Git-команды
+даже поверх Always. Дополнительный плагин `git-offline` удалён из поставки.
+Проверки ресурсов команд — **не сетевая песочница** для произвольных скриптов
+и вложенных процессов. Общего запрета транспортов и автоматической догрузки Git-объектов
+через окружение shell-процессов теперь нет; permissions/policies не менялись.
 `remote`, `remote -v`, `get-url`, `show -n` читают local config; `remote show`
 без `-n`, `remote update`, `set-head --auto`, `add -f` способны ходить в сеть.
 `remote add/rename/remove/set-url` изменяют local config: это не read-only операции.
@@ -931,11 +961,8 @@ real plugin root. Отдельный symlink `index.ts` за пределы root
 из discovery. Новые directory paths позволяют HM убрать старые managed leaves
 без конфликтов при обновлении. IDs и данные plugins не меняются.
 
-`opencode-task-report --session <id>` читает SQLite в read-only transaction и
-поддерживает V1/V2 tables, детей, cache, saved retry/tool states и compaction.
-При наличии сессии в V2 предпочитает её legacy-копии; `--recent N` объединяет
-обе версии без дубликатов. Проверен на настоящей изолированной V2 DB, включая
-точные token totals и compaction.
+`opencode-task-report` больше не устанавливается: утилита и её тесты удалены
+по запросу пользователя 2026-11-30. Прежняя приёмка сохранена в BENCHMARK как история.
 
 `plugins/model-calls.ts` сохранён для диагностики routing/effort/retries, но
 **выключен в домашнем HM**: у `xdg.configFile."opencode/plugins/model-calls-v2"`
@@ -945,15 +972,11 @@ real plugin root. Отдельный symlink `index.ts` за пределы root
 подтверждает отсутствие установленного plugin path и `local.model-calls` в
 runtime registry; сервис доступен. Агент не применял HM и не перезапускал сервис.
 
-`opencode-task-report` остаётся установленным и работает по данным сессий без
-плагина. Старые журналы не удаляются и по-прежнему доступны отчёту; без нового
-журналирования сведения о будущих transport attempts будут отсутствовать.
-На Mac плагин и обновление отчёта в текущем переносе не добавлять;
-существующую диагностику оставить без изменений.
+Старые журналы не удаляются. На Mac плагин в текущем переносе не добавляется.
 
 При включении плагин дописывает приватный XDG state
 `opencode/model-calls/<session>.jsonl`.
-В том же отчёте теперь есть **каждая наблюдаемая transport attempt**: время,
+Запись описывает наблюдаемую transport attempt: время,
 сессия/ребёнок, `primary`/`title`/`generate`/`compaction`, agent, resolved
 provider/model/variant, API `model` и reasoning effort (если удалось извлечь).
 HTTP retries — отдельные строки; HTTP status означает только получение headers,
@@ -964,9 +987,8 @@ HTTP retries — отдельные строки; HTTP status означает �
 История начинается после установки плагина; старый нейминг восстановить нельзя.
 Вызовы вне native session hooks не покрываются; последующие hooks могут менять
 запрос. Для HTTP JSON больше 8 MiB/неподдерживаемых протоколов wire model/effort
-может быть неизвестен, resolved model остаётся. Token totals по-прежнему берутся
-только из messages/legacy ledgers: журнал вызовов ничего к ним не добавляет.
-V2 сохраняет title usage в отдельных events, но этот отчёт их не суммирует.
+может быть неизвестен, resolved model остаётся. Журнал не является агрегатором
+token usage.
 Это не invoice и не измеритель подписочной квоты.
 См. [BENCHMARK.md](BENCHMARK.md).
 

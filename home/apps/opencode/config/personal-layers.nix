@@ -119,6 +119,7 @@ let
         { }
     );
   corporateSettings = sharedSettings // {
+    plugins = [ "./plugins/permission-stats" ];
     agents = {
       review = (builtins.removeAttrs home.agents.review [ "model" ]) // {
         system = "{file:agents/review.md}";
@@ -151,6 +152,7 @@ in
     sharedFiles
     // {
       "AGENTS-personal.md".text = instructions.homePersonal;
+      "git-workflow.md".text = instructions.homePersonalGit;
       "agents/review.md".text = home.agents.review.system;
       "agents/explore.md".text = home.agents.explore.system;
     }
@@ -170,7 +172,9 @@ in
     sharedFiles
     // {
       "AGENTS-personal.md".text = instructions.corporatePersonal;
+      "git-workflow.md".text = instructions.corporatePersonalGit;
       "agents/review.md".text = read ./review-agent.corporate.md;
+      "plugins/permission-stats/index.ts".source = ../plugins/permission-stats.ts;
     }
   );
 }

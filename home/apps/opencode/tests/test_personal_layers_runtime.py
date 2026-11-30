@@ -100,9 +100,6 @@ def run(binary, root, label, layer, enabled, mock_url):
         bundle = root / "store-like-todo"
         shutil.move(personal / "plugins/agent-todo", bundle)
         (personal / "plugins/agent-todo").symlink_to(bundle, target_is_directory=True)
-    git_plugin = config / "plugins/git-offline"
-    git_plugin.mkdir(parents=True)
-    shutil.copyfile(SOURCE / "plugins/git-offline.ts", git_plugin / "index.ts")
     common = {
         "$schema": "https://opencode.ai/config.json",
         "update": "disable", "share": "disabled", "formatter": False,
@@ -258,8 +255,10 @@ def run(binary, root, label, layer, enabled, mock_url):
 
     expected_commands = set(layer["settings"]["commands"]) if enabled else set()
     expected_agents = set(layer["settings"]["agents"]) if enabled else set()
-    todo = enabled and "plugins" in layer["settings"]
-    expected_plugins = {"local.git-offline"} | ({"local.agent-todo"} if todo else set())
+    todo = enabled and "./plugins/agent-todo" in layer["settings"].get("plugins", [])
+    expected_plugins = {"local.agent-todo"} if todo else set()
+    if enabled and "./plugins/permission-stats" in layer["settings"].get("plugins", []):
+        expected_plugins.add("local.permission-stats")
     with (root / "server.log").open("w+") as log:
         process = subprocess.Popen(
             [binary, "serve", "--hostname", "127.0.0.1", "--port", str(port)],

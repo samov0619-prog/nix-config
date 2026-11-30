@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 
-test("home disables the optional model logger but retains its source and task report", () => {
+test("home disables the optional model logger, retains its source and removes the task report", () => {
   const result = JSON.parse(
     execFileSync(
       "nix",
@@ -37,8 +37,7 @@ test("home disables the optional model logger but retains its source and task re
           logger = files."opencode/plugins/model-calls-v2";
           otherPlugins = builtins.map
             (path: (builtins.getAttr path files).enable or true)
-            [ "opencode/plugins/git-offline-v2"
-              "opencode/plugins/permission-stats-v2"
+            [ "opencode/plugins/permission-stats-v2"
               "opencode/plugins/limits-v2"
               "opencode/plugins/permissions"
               "opencode/plugins/skill-stats-v2" ];
@@ -52,5 +51,5 @@ test("home disables the optional model logger but retains its source and task re
   assert.equal(result.logger.source.name, "opencode-model-calls-plugin");
   assert.match(result.logger.source.script, /model-calls\.ts/);
   assert.ok(result.otherPlugins.every(Boolean));
-  assert.ok(result.packages.includes("opencode-task-report"));
+  assert.ok(!result.packages.includes("opencode-task-report"));
 });

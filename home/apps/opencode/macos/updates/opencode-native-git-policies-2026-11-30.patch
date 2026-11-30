@@ -1,0 +1,69 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -179,10 +179,11 @@
+ 
+ `opencode.jsonc` задаёт ограничения на двух уровнях:
+ 
+-- `policies` — разрешены только провайдеры `copilot` и `openai`, остальные запрещены. Shell-командам запрещены все формы сетевых операций Git: `push`, `pull`, `fetch`, `clone`, `ls-remote`, `remote update`, `remote show`, `remote set-head --auto` и `remote add -f/--fetch`, включая варианты с опциями внутри команды. Исключение — `git remote show ... -n`, читающий локальные данные без сети.
++- `policies` — разрешены только провайдеры `copilot` и `openai`, остальные запрещены. По шаблонам shell-команд блокируются сетевые операции Git: `push`, `pull`, `fetch`, `clone`, `ls-remote`, `remote update`, `remote show`, `remote set-head --auto` и `remote add -f/--fetch`, включая предусмотренные шаблонами варианты с опциями. Исключение — `git remote show ... -n`, читающий локальные данные без сети.
+ - `permissions` — команды, меняющие историю или локальное состояние репозитория, требуют ручного подтверждения (`ask`): `commit`, `merge`, `cherry-pick`, `revert`, `am`, `rebase`, `reset`, `checkout`, `switch`, `clean`, `restore`, мутирующие `branch`, `tag`, `stash` и `worktree`; отдельно `git commit`. Чтение истории и статуса разрешено без подтверждения.
+ 
+ Сохранённые гранты «Always» просматриваются и удаляются плагином `permissions/`. Эти ограничения относятся к агенту; команды установки пользователь выполняет сам.
++Policies действуют и поверх сохранённого «Always», но не являются сетевой песочницей для произвольных скриптов и вложенных процессов.
+ 
+ ### Источники требований при ревью
+ 
+@@ -190,7 +191,6 @@
+ 
+ ### Плагины
+ 
+-- `git-offline/` — дополнительная защита от сетевых Git-операций агента.
+ - `permission-stats/index.ts` — записывает запросы и ответы системы разрешений в `$XDG_STATE_HOME/opencode/permission-history.jsonl` (по умолчанию `~/.local/state/opencode/permission-history.jsonl`).
+ - `permissions/` — TUI-плагин: `/allowed-permissions` («Allowed permissions» в палитре) показывает гранты «Always» текущего проекта и позволяет удалять их с подтверждением. Политики из `opencode.jsonc` не показывает.
+ - `@safwan-o/opencode-voice` — необязательный внешний TUI-плагин голосового ввода. В эту поставку не входит; устанавливать его для работы конфигурации не нужно. Если он нужен отдельно, используйте `opencode plugin add @safwan-o/opencode-voice`; подключение хранится в локальном `cli.json`, не в серверном `opencode.jsonc`.
+@@ -201,7 +201,7 @@
+ 
+ ### Скиллы
+ 
+-- `engineering` — перед проектированием технического решения, изменением кода или конфигурации и ревью кода. Для простых вопросов о репозитории и самих Git-операций не нужен. Правила создания веток и коммитов задаются в личном слое. Согласованные формулировки на русском — в [пояснении правил](agents.README.md).
++- `engineering` — перед проектированием технического решения, изменением кода или конфигурации и ревью кода. Для простых вопросов о репозитории не нужен. Согласованные формулировки на русском — в [пояснении правил](agents.README.md).
+ - `git-regression-rollback` — временно откатывает недавние коммиты с сохранением изменений в stash, только после явного разрешения пользователя.
+ - `code-patterns-skill-generator` — исследует соглашения проекта, показывает черновик для подтверждения и создаёт или обновляет `.opencode/skills/<name>/SKILL.md`. Вызов: «Загрузи скил code-patterns-skill-generator и создай скил: <тема>».
+ 
+diff --git a/agents.README.md b/agents.README.md
+--- a/agents.README.md
++++ b/agents.README.md
+@@ -75,10 +75,6 @@
+ 
+ Если источник неоднозначен, агент уточняет его. Недоступное ТЗ — пробел покрытия, не доказанная ошибка кода. Техническое ревью без внешнего ТЗ возможно по явной договорённости. Эти правила не запускают отдельного reviewer и не добавляют личные команды.
+ 
+-## Git
+-
+-Правила создания веток и коммитов не входят в Common или инженерный скилл: каждый задаёт их в личном слое. Git-операции сами по себе не требуют загрузки `engineering`. Техническая защита Git остаётся в permissions/policies и плагине `git-offline`; её настройки не меняются.
+-
+ ## Действия пользователя
+ 
+ Если после работы агента пользователю нужно что-то сделать, агент указывает конкретные действия в нужном порядке и ожидаемый результат.
+diff --git a/plugins/git-offline/index.ts b/plugins/git-offline/index.ts
+deleted file mode 100644
+--- a/plugins/git-offline/index.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import { Plugin } from "@opencode/plugin";
+-
+-export function offlineEnvironment(env: Record<string, string | undefined>) {
+-	// Git refuses transport initialization before contacting any remote. Also
+-	// prevent ordinary read commands in a partial clone from fetching objects.
+-	env.GIT_ALLOW_PROTOCOL = "";
+-	env.GIT_NO_LAZY_FETCH = "1";
+-	env.GIT_TERMINAL_PROMPT = "0";
+-}
+-
+-export default Plugin.define({
+-	id: "local.git-offline",
+-	async setup(context) {
+-		const hook = await context.shell.hook("create.before", ({ env }) => offlineEnvironment(env));
+-		return () => hook.dispose();
+-	},
+-});

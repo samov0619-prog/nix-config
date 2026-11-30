@@ -1,6 +1,6 @@
 # Личное дополнение Samov
 
-`opencode-local/` добавляет личные правила, роли и команды к общей конфигурации из соседнего `opencode/`. Модели, MCP и Git-защита остаются в общей базе.
+`opencode-local/` добавляет личные правила, роли, команды и учёт решений по разрешениям к общей конфигурации из соседнего `opencode/`. Модели, MCP и Git-защита остаются в общей базе.
 
 ## Подключение
 
@@ -57,15 +57,30 @@ export OPENCODE_CONFIG="$HOME/.config/opencode-local/opencode.jsonc"
 
 ## Структура
 
-- `AGENTS-personal.md` — личные правила; новые ветки и коммиты используют подтверждённый ключ `FBDC-<number>`, остальной формат берётся из Git history.
+- `AGENTS-personal.md` — личные правила и предпочтение `~/Downloads/` для готовых файлов на передачу.
+- `git-workflow.md` — читается перед Git-операциями за пределами локального чтения; сам Git не требует загрузки `engineering`. Содержит личные правила согласования Git-действий и создания коммитов. Новые ветки и коммиты используют подтверждённый ключ `FBDC-<number>`, остальной формат берётся из Git history. Текстовый запрет сетевых операций не дублируется: техническая защита остаётся в общей базе.
 - `agents/` — `review` и `research`, без закреплённой модели; наследуют модель родителя.
 - `commands/` — тексты пяти команд.
 - `review-analysis.md`, `review-system.md` — общая методика и read-only правила reviewer.
 - `skills/discussion-map/` — ручной `@discussion-map`, без автоматического вызова.
+- `plugins/permission-stats/index.ts` — личный серверный плагин учёта решений по разрешениям.
 - `update-2026-11-16/` — исторические материалы, не инструкция новой установки.
+
+## Учёт разрешений
+
+`opencode.jsonc` явно подключает `"plugins": ["./plugins/permission-stats"]`.
+Путь считается от личного JSONC, в том числе при нестандартном `XDG_CONFIG_HOME`.
+Не нужно копировать плагин в Common: иначе можно получить повторную подписку.
+
+Плагин `local.permission-stats` дописывает прежний
+`$XDG_STATE_HOME/opencode/permission-history.jsonl` (по умолчанию
+`~/.local/state/opencode/permission-history.jsonl`). ID, формат записей и путь
+журнала не меняются. Старые журналы не переносите и не удаляйте.
+Это учёт запрошенных решений, а не всех автоматически разрешённых вызовов.
+Плагин не меняет разрешения или policies.
 
 ## Проверка resolve
 
-Из рабочего проекта выполните `opencode debug config`: должен присутствовать личный JSONC, в нём — `agents`, пять `commands`, `instructions` и `skills`. Здесь же проверяются `subagent: false`, отсутствие command model/agent overrides и раскрытые `{file:...}`.
+Из рабочего проекта выполните `opencode debug config`: должен присутствовать личный JSONC, в нём — `agents`, пять `commands`, `instructions`, `skills` и `plugins`. Здесь же проверяются `subagent: false`, отсутствие command model/agent overrides и раскрытые `{file:...}`.
 
 Фактическую регистрацию можно посмотреть через `opencode api command.list --param directory="$PWD"` и `opencode api agent.list --param directory="$PWD"`. `command.list` показывает имена и описания, не все настройки исполнения. Не публикуйте диагностический вывод без проверки на секреты.

@@ -1,35 +1,40 @@
-// Source/evaluation guards only, not model compliance or live Mac acceptance.
+// Source/evaluation contracts, not evidence of compliance by a real model.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { instructions } from "./instructions.mjs";
+import { homeWiring } from "./home-wiring.mjs";
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const common = read("../config/AGENTS.common.md");
 const personal = read("../config/AGENTS.md");
 const home = read("../config/AGENTS.home.md");
-const homeReview = read("../config/AGENTS.review.md");
+const review = read("../config/AGENTS.review.md");
 const corporate = read("../config/AGENTS.corporate.md");
 const corporatePersonal = read("../config/AGENTS.corporate-personal.md");
-const homeOnly =
-  /\bnsh\b|NSH_FLAKE|nixpkgs|nix-config|nix shell|\/tmp\/opencode|~\/\.opencode/;
-const corporateOnly =
-  /## Requirements Sources|MCP-KAITEN|MCP-XTRACKER|promptLogs|Kaiten card|ALWAYS ASK for the task\/ticket/;
-const taskLog = read("../skills/task-summary-log/SKILL.md");
+const skill = read("../skills/engineering/SKILL.md");
+const section = (text, heading) =>
+  text.match(
+    new RegExp(`^## ${heading}\\n[\\s\\S]*?(?=^## |^# |$(?![\\s\\S]))`, "m"),
+  )?.[0] ?? "";
+const hash = (text) =>
+  createHash("sha256").update(text.replace(/\s+/g, " ").trim()).digest("hex");
 
-test("the evaluated variants use only their explicit source lists", () => {
+test("instruction and skill variants use explicit source lists", () => {
   assert.deepEqual(Object.keys(instructions).sort(), [
     "corporate",
+    "corporateEngineering",
     "corporatePersonal",
+    "corporatePersonalGit",
     "home",
     "homeBase",
+    "homeEngineering",
     "homePersonal",
+    "homePersonalGit",
   ]);
   assert.equal(instructions.homeBase, common + "\n" + home);
-  assert.equal(instructions.homePersonal, personal + "\n" + homeReview);
+  assert.equal(instructions.homePersonal, personal + "\n" + review);
   assert.equal(
     instructions.home,
     instructions.homeBase + "\n" + instructions.homePersonal,
@@ -39,365 +44,281 @@ test("the evaluated variants use only their explicit source lists", () => {
     instructions.corporatePersonal,
     personal + "\n" + corporatePersonal,
   );
-});
-
-test("HM's Linux and Darwin global rules contain the base, never personal workflows", () => {
-  for (const isLinux of [true, false]) {
-    const installed = execFileSync(
-      "nix",
-      [
-        "eval",
-        "--offline",
-        "--raw",
-        "--file",
-        fileURLToPath(new URL("../default.nix", import.meta.url)),
-        "--apply",
-        `f: (f {
-          pkgs.stdenv.isLinux = ${isLinux};
-           lib.optionalAttrs = condition: attrs: if condition then attrs else {};
-           lib.hasPrefix = prefix: text: builtins.substring 0 (builtins.stringLength prefix) text == prefix;
-           config.programs.opencode.todo.enable = true;
-           config.xdg.configHome = "/home/fixture/.config";
-           config.home.homeDirectory = "/home/fixture";
-           opencodePackage = null;
-        }).xdg.configFile."opencode/AGENTS.md".text`,
-      ],
-      { encoding: "utf8", timeout: 10000 },
-    );
-    assert.equal(installed, instructions.homeBase);
-    assert.doesNotMatch(installed, corporateOnly);
-    assert.doesNotMatch(installed, /XTracker|FBDC-|task-summary-log/);
-    assert.doesNotMatch(installed, /opencode-local/);
-    assert.doesNotMatch(
-      installed,
-      /Goals and Approach|Explicit Review|configured `review`|`research`|discussion-map/,
-    );
-  }
-});
-
-test("shared engineering rules are environment-neutral and do not require personal agents", () => {
-  assert.doesNotMatch(common + personal, homeOnly);
-  assert.doesNotMatch(common + personal, corporateOnly);
-  assert.doesNotMatch(
-    common + personal,
-    /opencode-local|review-analysis\.md|commands\/delegated-review/,
+  assert.equal(instructions.homeEngineering, skill);
+  assert.equal(
+    instructions.homePersonalGit,
+    read("../config/git-personal.md") + "\n" + read("../config/git-home.md"),
   );
+  assert.equal(
+    instructions.corporateEngineering,
+    skill + "\n" + read("../config/engineering-corporate.md"),
+  );
+  assert.equal(
+    instructions.corporatePersonalGit,
+    read("../config/git-personal.md") +
+      "\n" +
+      read("../config/git-corporate-personal.md"),
+  );
+});
+
+test("ambient shared rules route engineering without imposing a Git workflow", () => {
+  for (const text of [instructions.homeBase, instructions.corporate]) {
+    assert.match(text, /Before proposing a technical design/);
+    assert.match(text, /changing code or configuration, or reviewing\s+code/);
+    assert.doesNotMatch(text, /Git operations/);
+    assert.match(text, /Do not load it for simple repository questions/);
+    assert.match(
+      text,
+      /Reuse the skill if its current instructions are already in context/,
+    );
+    assert.match(text, /Do not bypass task restrictions/);
+    assert.match(text, /Do not include secrets or unnecessary personal data/);
+    assert.ok(section(text, "Source Exploration"));
+    assert.doesNotMatch(
+      text,
+      /^## (Engineering Choices|Architecture Principles|Formatting|Verification and Resources|Code Comments|Git Workflow|Requirements Sources)$/m,
+    );
+    assert.doesNotMatch(text, /tool-call quota|task-summary-log|promptLogs/);
+  }
   assert.doesNotMatch(
     common,
-    /Goals and Approach|interactive shell is Fish|`research`|`review`|discussion-map/,
+    /Samov|Fish|nixpkgs|XTracker|opencode-local|\brg\b|\bfd\b/,
   );
-  for (const section of [
-    "Engineering Choices",
-    "Source Exploration",
-    "Code Comments",
-  ]) {
-    assert.ok(common.includes("## " + section), section);
-  }
-  assert.match(personal, /Goals and Approach|Personal Delegation Preferences/);
+  assert.ok(common.split("\n").length < 60);
 });
 
-test("shared architecture principles are near the top in Common and home, not personal overlays", () => {
-  const section = common.match(
-    /^## Architecture Principles\n[\s\S]*?(?=^## )/m,
-  )?.[0];
-  assert.ok(section);
-  assert.equal((section.match(/^- /gm) ?? []).length, 7);
-  for (const text of [
-    instructions.corporate,
-    instructions.homeBase,
-    instructions.home,
-  ]) {
-    assert.equal(text.split(section).length, 2);
-    assert.ok(text.indexOf("## Engineering Choices") < text.indexOf(section));
-    assert.ok(text.indexOf(section) < text.indexOf("## Source Exploration"));
+test("actual Linux and Darwin module outputs install the engineering skill", () => {
+  for (const linux of [true, false]) {
+    const result = homeWiring(true, linux, "/home/fixture/custom-config");
+    assert.equal(result.baseText, instructions.homeBase);
+    assert.equal(result.engineeringText, instructions.homeEngineering);
+    assert.ok(result.names.includes("opencode/skills/engineering/SKILL.md"));
+    assert.ok(result.names.includes("opencode-local/git-workflow.md"));
+    assert.equal(
+      result.personalFiles["git-workflow.md"].text,
+      instructions.homePersonalGit,
+    );
+    assert.match(
+      result.personalFiles["AGENTS-personal.md"].text,
+      /\/home\/fixture\/custom-config\/opencode-local\/git-workflow\.md/,
+    );
+    assert.doesNotMatch(
+      result.baseText,
+      /Goals and Approach|review-analysis|XTracker|FBDC-/,
+    );
   }
+});
+
+test("engineering keeps the agreed architecture and replaces unsupported-path preference", () => {
+  const choices = section(skill, "Engineering Choices");
+  assert.equal((choices.match(/^- /gm) ?? []).length, 5);
+  assert.match(choices, /Small amounts of custom code are acceptable/);
+  assert.match(
+    choices,
+    /ready-made solution\s+does not by itself justify additional dependencies/,
+  );
+  assert.match(choices, /documented public APIs/);
+  assert.match(choices, /obtain the user's agreement before implementing/);
+  assert.match(choices, /Do not remove accepted fixes without checking/);
+  assert.doesNotMatch(
+    choices,
+    /prefer the supported, conventional|custom or unsupported path/,
+  );
+  const architecture = section(skill, "Architecture Principles");
+  assert.equal((architecture.match(/^- /gm) ?? []).length, 7);
+  for (const marker of [
+    "simplest design",
+    "clear responsibilities",
+    "dependency cycles",
+    "interfaces and contracts",
+    "independently testable",
+    "same knowledge or rule",
+    "agree on the expanded scope before making changes",
+    "follow project requirements, including its AGENTS.md",
+  ])
+    assert.ok(architecture.includes(marker), marker);
+  assert.doesNotMatch(skill + read("../macos/agents.README.md"), /SOLID|FSD/);
+});
+
+test("checks require tests for behavior without redundant build approval or irrelevant reports", () => {
+  const checks = section(skill, "Verification and Resources");
+  assert.equal((checks.match(/^- /gm) ?? []).length, 6);
+  assert.match(
+    checks,
+    /Add or update automated tests for new and changed behavior/,
+  );
+  assert.match(
+    checks,
+    /without separate approval, including a\s+build if needed/,
+  );
+  assert.match(checks, /substantially costly checks or work beyond the task/);
+  assert.match(checks, /Do not plan or list checks immaterial to the task/);
+  assert.match(
+    checks,
+    /checks actually performed and material unverified aspects/,
+  );
+  assert.match(checks, /not solely the current\s+implementation's output/);
+  assert.match(checks, /Test the implementation itself, not a copy/);
+  assert.match(checks, /Do not weaken checks/);
+  assert.doesNotMatch(
+    skill,
+    /Reuse verification|do not authorize builds|instead of starting another build/,
+  );
+  assert.match(skill, /A missing global command does not establish/);
+  assert.match(
+    skill,
+    /Do not warn about a formatter or linter that the project does not specify/,
+  );
+  assert.equal(
+    (section(skill, "Code Comments").match(/^- /gm) ?? []).length,
+    2,
+  );
+});
+
+test("Git workflow is personal on both targets; only textual network bans are removed", () => {
+  const personalGit = read("../config/git-personal.md");
+  assert.equal(
+    section(instructions.homePersonalGit, "Git Workflow").trim(),
+    personalGit.trim(),
+  );
+  for (const text of [
+    instructions.homeEngineering,
+    instructions.corporateEngineering,
+    instructions.homeBase,
+    instructions.corporate,
+  ])
+    assert.doesNotMatch(
+      text,
+      /Git Workflow|git log|git commit|task\/ticket number/,
+    );
+  for (const text of [
+    instructions.homePersonalGit,
+    instructions.corporatePersonalGit,
+  ]) {
+    assert.match(text, /ONLY after a separate explicit user request/);
+    assert.match(text, /Obtain explicit approval before rewriting history/);
+    assert.match(text, /Keep approval-sensitive Git mutations at Ask/);
+    assert.match(
+      text,
+      /git log --author=.*--oneline --branches --remotes -n 15/,
+    );
+    assert.doesNotMatch(
+      text,
+      /remote Git operations|Git operations against a remote|git push|git pull|git fetch/,
+    );
+  }
+  assert.match(
+    instructions.homePersonalGit,
+    /ONLY ask for a task or ticket number when that history establishes/,
+  );
   for (const text of [
     instructions.homePersonal,
     instructions.corporatePersonal,
   ]) {
-    assert.doesNotMatch(text, /^## Architecture Principles$/m);
+    assert.match(
+      text,
+      /Before Git operations beyond local read-only inspection/,
+    );
+    assert.match(text, /opencode-local\/git-workflow.md/);
+    assert.match(
+      text,
+      /Git operations alone do not require loading `engineering`/,
+    );
   }
-  for (const principle of [
-    /simplest design/,
-    /clear responsibilities/,
-    /dependencies explicit/,
-    /interfaces and contracts/,
-    /independently testable/,
-    /same knowledge or rule/,
-    /does not authorize redesign/,
-  ]) {
-    assert.match(section, principle);
-  }
-  assert.match(
-    read("../macos/agents.README.md"),
-    /### Архитектурные принципы \(Architecture Principles\)/,
-  );
-});
-
-test("shell tool preferences remain personal and never leak into Common or the common skill", () => {
-  const shellTools = /\brg\b|\bfd\b|ripgrep/;
-  for (const text of [common, instructions.corporate, instructions.homeBase]) {
-    assert.doesNotMatch(text, shellTools);
-  }
-  for (const text of [personal, instructions.homePersonal, instructions.home]) {
-    assert.match(text, shellTools);
-  }
-  assert.match(read("../macos/opencode-local/AGENTS-personal.md"), shellTools);
-  const skill = read(
-    "../macos/sources/common/skills/code-patterns-skill-generator/SKILL.md",
-  );
-  assert.doesNotMatch(skill, shellTools);
-  assert.match(skill, /OpenCode's `grep` tool/);
-  assert.match(skill, /the project's documented shell search commands/);
   assert.doesNotMatch(
-    read("../macos/agents.README.md"),
-    /в shell — `fd` и `rg`/,
+    instructions.corporateEngineering,
+    /Samov|FBDC-|opencode-local|nixpkgs/,
   );
+  assert.doesNotMatch(instructions.homeEngineering, /XTracker|FBDC-|MCP-WIKI/);
+  assert.match(
+    instructions.corporatePersonal,
+    /opencode-local\/git-workflow.md/,
+  );
+  assert.match(instructions.corporatePersonalGit, /FBDC-<number>/);
+  assert.match(
+    instructions.corporatePersonalGit,
+    /unless explicitly\s+told to work on someone else's branch or style/,
+  );
+  assert.match(
+    instructions.corporatePersonalGit,
+    /Do not reuse a task key from history/,
+  );
+  assert.match(instructions.corporatePersonalGit, /Older `KT-\.\.\.`/);
 });
 
-test("explicit build requests authorize the requested build in Common and home without redundant approval", () => {
-  const section = common.match(
-    /^## Verification and Resources\n[\s\S]*?(?=^- Clearly distinguish)/m,
-  )?.[0];
-  assert.ok(section);
-  assert.equal((section.match(/^- /gm) ?? []).length, 4);
-  for (const text of [
-    instructions.corporate,
-    instructions.homeBase,
-    instructions.home,
-  ]) {
-    assert.equal(text.split(section).length, 2);
-  }
-  assert.match(
-    section,
-    /Do not run builds automatically as pre-commit or pre-push/,
-  );
-  assert.match(section, /An explicit request to build a named project/);
-  assert.match(
-    section,
-    /build passes authorizes that build; do not ask for redundant confirmation/,
-  );
-  assert.match(section, /Use the project's documented command/);
-  assert.match(section, /clarify only material ambiguity or work beyond/);
-  assert.match(section, /Announce approved work before starting it/);
-  assert.match(section, /unless the user explicitly requested that build/);
-  assert.match(
-    read("../macos/agents.README.md"),
-    /уже разрешает соответствующую сборку, без повторного согласования/,
-  );
-});
-
-test("home retains the 68-bullet baseline apart from explicit additions, build approval and path/delegation migrations", () => {
-  // Reconstruct only the agreed changed fragments, then retain the original
-  // immutable count/hash guard for every other pre-split home instruction.
-  let withoutComments = instructions.home.replace(
-    /^## Code Comments\n[\s\S]*?(?=^## )/m,
-    "",
-  );
-  // The separately checked architecture section is an approved addition.
-  withoutComments = withoutComments.replace(
-    /^## Architecture Principles\n[\s\S]*?(?=^## )/m,
-    "",
-  );
-  withoutComments = withoutComments.replace(
-    /^## Personal Delegation Preferences\n[\s\S]*?(?=^## )/m,
-    "",
-  );
-  // Explicit build requests now grant approval; retain the old hash for all
-  // unrelated rules rather than treating the whole verification section as new.
-  withoutComments = withoutComments.replace(
-    /^## Verification and Resources\n[\s\S]*?(?=^- Clearly distinguish)/m,
-    "## Verification and Resources\n\n" +
-      "- Leave pre-commit and pre-push verification builds to the user. Requests to\n" +
-      "  review, verify, or commit if everything looks good do not authorize builds.\n" +
-      "- Obtain explicit approval for the command and scope before running\n" +
-      "  resource-intensive checks. Announce the approved work before starting it;\n" +
-      "  never launch it silently in the background or in parallel.\n" +
-      "- Small local unit tests, lint, and static checks that do not build the project\n" +
-      "  may run without separate approval. Ask first when the resource cost is unknown.\n" +
-      "- Reuse verification already performed by the user. If later changes invalidate\n" +
-      "  its coverage, explain the gap and provide a manual verification command instead\n" +
-      "  of starting another build.\n",
-  );
-  withoutComments = withoutComments.replace(
-    /^- Use tools for mechanical extraction,[\s\S]*?(?=^- |^## )/m,
-    "- Use tools for mechanical extraction, counting and transformation, without an\n" +
-      "  extra model call. Delegate bounded fact collection to `explore`, substantive\n" +
-      "  source synthesis to `research`, and independent correctness checks to `review`\n" +
-      "  only when separate analysis is justified and delegation is permitted. Give the\n" +
-      "  child a source scope, question and expected evidence; avoid duplicating its work.\n",
-  );
-  const pathMigrations = [
-    [
-      "read `~/.config/opencode-local/review-analysis.md`\n  directly from the personal layer.",
-      "read `review-analysis.md` in OpenCode's active global\n  config directory (normally `~/.config/opencode`; respect `XDG_CONFIG_HOME`).",
-    ],
-    [
-      "an applicable project override, otherwise\n  `~/.config/opencode-local/commands/delegated-review.md`, with the user's scope\n  as arguments.",
-      "the applicable installed `commands/delegated-review.md` template with the user's\n  scope as arguments, respecting project overrides.",
-    ],
-    [
-      "For the latter, the parent must first read and follow\n  an applicable project override, otherwise\n  `~/.config/opencode-local/commands/delegated-review-chrome.md`, using the user's\n  evidence/run target as its arguments.",
-      "For the latter, the parent must first read and follow the applicable installed\n  `commands/delegated-review-chrome.md` orchestration template, respecting project\n  overrides and using the user's evidence/run target as its arguments.",
-    ],
-  ];
-  for (const [before, after] of pathMigrations) {
-    assert.equal(withoutComments.split(before).length, 2);
-    withoutComments = withoutComments.replace(before, after);
-  }
-  const bullets = withoutComments.match(/^- .*?(?:\n[ \t].*)*$/gm).sort();
-  assert.equal(bullets.length, 68);
+test("unrelated personal, home environment, review and output-selection rules retain their baseline", () => {
+  // The broad historical 68-bullet guard no longer applies to the quiz-approved
+  // rewrite. Retain fingerprints of the unaffected portions instead.
+  const personalUnchanged = instructions.homePersonal
+    .replace(section(instructions.homePersonal, "Files for Handoff"), "")
+    .replace(section(instructions.homePersonal, "Personal Git Workflow"), "")
+    .replace("# Samov's Personal Rules", "")
+    .replace("# Personal Review Workflows", "");
   assert.equal(
-    createHash("sha256").update(bullets.join("\n\n")).digest("hex"),
-    "0ba7e0f635d6aa66b850fecd4faa65b55649cdc3c49fcedb778da3139cf51025",
-  );
-  assert.match(instructions.home, /\bnsh unstable\b/);
-  assert.match(
-    instructions.home,
-    /ONLY ask for a task or ticket number when that history establishes/,
-  );
-});
-
-test("standalone corporate personal output has shared guidance and its own review paths", () => {
-  assert.doesNotMatch(instructions.corporatePersonal, homeOnly);
-  assert.doesNotMatch(instructions.corporatePersonal, corporateOnly);
-  assert.match(
-    instructions.corporatePersonal,
-    /~\/\.config\/opencode-local\/review-analysis\.md/,
-  );
-  assert.match(
-    instructions.corporatePersonal,
-    /~\/\.config\/opencode-local\/commands\/delegated-review\.md/,
-  );
-  assert.doesNotMatch(
-    instructions.corporatePersonal,
-    /## Explicit Review Requests|ONLY ask for a task or ticket number/,
+    hash(personalUnchanged),
+    "5235a950a2577ff5992b6712c73ed83b55bc861fc4a30c9f7f1cd204a53afe9a",
   );
   assert.equal(
-    (instructions.corporatePersonal.match(/^## Goals and Approach$/gm) ?? [])
-      .length,
-    1,
+    hash(home),
+    "30720f2285a724318f2f600eb4c195c676998302317c6b2074ccc35b415ad965",
+  );
+  assert.equal(
+    hash(section(corporatePersonal, "Review Workflows")),
+    "66be1f807bd35c76101f8cc56c9f3a9072339d92161150d761b524951431e9b8",
+  );
+  assert.equal(
+    hash(section(corporate, "Tool Output Selection")),
+    "9791ebaf726a09444d292bf0bc4a233890d2814ceaa58f3c3576093a63a6dafd",
   );
 });
 
-test("corporate-specific contracts survive tracker migration and shared-rule extraction", () => {
-  const migrations = [
-    [
-      "- Use available, permitted read-only issue-tracker/Wiki MCP tools to read the task\n" +
-        "  and its linked requirements. The configuration may expose `MCP-XTRACKER`,\n" +
-        "  `MCP-KAITEN`, `MCP-WIKI` and `MCP-GITLAB`; discover actual tools and respect\n",
-      "- Use XTracker for current corporate tasks. Use available, permitted read-only\n" +
-        "  issue-tracker/Wiki MCP tools to read the task and its linked requirements.\n" +
-        "  The configuration may expose `MCP-XTRACKER`, `MCP-WIKI` and `MCP-GITLAB`;\n" +
-        "  discover actual tools and respect\n",
-    ],
-    [
-      "- ALWAYS ASK for the Kaiten card number if it is missing in the context. The number is optional.\n",
-      "- For a requested log, ask for the XTracker task key if missing in the context.\n" +
-        "  The key is optional: continue without it if the user declines or has none.\n",
-    ],
-  ];
-  let expected = read("../macos/trf-review/opencode/AGENTS.md");
-  for (const [before, after] of migrations) {
-    assert.equal(
-      expected.split(before).length,
-      2,
-      "the historical fragment must occur exactly once",
-    );
-    expected = expected.replace(before, after);
-  }
-  for (const heading of [
-    "Discussion",
-    "Source Exploration",
-    "Formatting",
-    "Verification and Resources",
-    "User Actions",
-  ]) {
-    const section = new RegExp(
-      `^## ${heading}\\n[\\s\\S]*?(?=^## |$(?![\\s\\S]))`,
-      "m",
-    );
-    assert.ok(expected.match(section), heading);
-    expected = expected.replace(section, "");
-  }
-  assert.equal(corporate, expected);
+test("handoff location is personal and task-log/report workflows are not deployed", () => {
   assert.match(
-    instructions.corporate,
-    /Keep skill permission restrictions intact|a subagent is not a permission bypass/,
+    instructions.homePersonal,
+    /finished files intended for handoff in `~\/Downloads\/`/,
   );
-  assert.match(corporate, corporateOnly);
-  assert.doesNotMatch(corporate, /Kaiten|MCP-KAITEN|KT-|FBDC-/);
-  assert.doesNotMatch(corporate, homeOnly);
+  assert.match(
+    instructions.corporatePersonal,
+    /finished files intended for handoff in `~\/Downloads\/`/,
+  );
   assert.doesNotMatch(
-    corporate,
-    /## Goals and Approach|opencode-local|review-analysis|review-system|\/delegated-review/,
+    instructions.corporate + instructions.corporateEngineering,
+    /Downloads|Task Log|task-summary-log|promptLogs|task-report/,
   );
-});
-
-test("Samov's current XTracker convention is personal and cannot regress from old history", () => {
-  assert.match(
-    corporatePersonal,
-    /confirmed current XTracker\n  task key `FBDC-<number>`/,
-  );
-  assert.match(
-    corporatePersonal,
-    /Older `KT-\.\.\.`\n  entries do not override/,
-  );
-  assert.match(corporatePersonal, /Do not reuse a task key from history/);
-  assert.match(
-    corporatePersonal,
-    /no approval to create branches, commit or perform remote Git operations/,
-  );
-  assert.match(instructions.corporatePersonal, /FBDC-<number>/);
   assert.doesNotMatch(
-    common + home + corporate,
-    /## Corporate Task Convention/,
+    read("../default.nix") + read("../macos/export.nix"),
+    /task-report|task-summary-log/,
+  );
+  assert.equal(
+    existsSync(new URL("../skills/task-summary-log/SKILL.md", import.meta.url)),
+    false,
+  );
+  assert.equal(
+    existsSync(new URL("../scripts/task-report.py", import.meta.url)),
+    false,
   );
 });
 
-test("corporate task logs use full keys without duplicating or renaming legacy logs", () => {
-  assert.match(taskLog, /ONLY when the user explicitly asks/);
-  assert.match(taskLog, /XTracker task key/);
-  assert.match(taskLog, /FBDC-123456_add-api-endpoint\.md/);
-  assert.match(taskLog, /<task-key or "No ID">/);
-  assert.match(taskLog, /numeric filenames or previous tracker keys/);
-  assert.match(taskLog, /Matching digits alone do not prove/);
+test("team requirements retain their substantive contracts after moving into engineering", () => {
+  const requirements = section(
+    instructions.corporateEngineering,
+    "Requirements Sources",
+  );
+  assert.equal((requirements.match(/^- /gm) ?? []).length, 5);
+  for (const marker of [
+    "Use a supplied task/document first",
+    "Never substitute the current",
+    "Use XTracker for current corporate tasks",
+  ])
+    assert.ok(requirements.includes(marker), marker);
+  assert.match(requirements, /matching\s+digits.*is a lead, not proof/s);
   assert.match(
-    taskLog,
-    /Preserve its filename unless the user explicitly requests a rename/,
+    requirements,
+    /An access failure is not proof that no TZ exists/,
   );
-  assert.match(taskLog, /user declines or has none, continue without it/);
-  assert.match(taskLog, /date -u \+%Y-%m-%d/);
+  assert.match(requirements, /explicit user agreement for this task/);
   assert.match(
-    taskLog,
-    /DO NOT run Git commands to collect changes unless the user allows it/,
+    requirements,
+    /Missing required sources mean incomplete requirements coverage, not a code bug/,
   );
-  assert.match(taskLog, /NEVER write secrets/);
-  assert.doesNotMatch(taskLog, /Kaiten|kaiten-id|KT-/);
-  const module = read("../default.nix");
-  assert.doesNotMatch(
-    module,
-    /skills\.task-summary-log|skills\/task-summary-log/,
-  );
-});
-
-test("corporate review routing changes only discovery ownership; comments live in Common", () => {
-  const legacy = read(
-    "../macos/trf-review/opencode-local/AGENTS-personal.md",
-  ).replace(
-    "Existing team command/agent symlinks\n  are discovery entrypoints only, not ownership of personal policy.",
-    "Personal commands and agents are\n  registered explicitly in the personal JSONC; no team discovery links are required.",
-  );
-  for (const heading of ["Review Workflows", "Code Comments"]) {
-    const section = new RegExp(
-      `^## ${heading}\\n[\\s\\S]*?(?=^## |$(?![\\s\\S]))`,
-      "m",
-    );
-    assert.equal(
-      (instructions.corporate + "\n" + instructions.corporatePersonal)
-        .match(section)?.[0]
-        .trim(),
-      legacy.match(section)?.[0].trim(),
-    );
-  }
 });

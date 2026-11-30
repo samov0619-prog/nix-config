@@ -5,11 +5,13 @@ import { createHash } from "node:crypto";
 import {
   existsSync,
   lstatSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
+  writeFileSync,
 } from "node:fs";
-import { join, posix } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -33,6 +35,30 @@ const evaluate = (directory) =>
   );
 const { files } = evaluate("~/.config/opencode-local");
 const text = (entry) => entry.text ?? readFileSync(entry.source, "utf8");
+const nativeGit = JSON.parse(
+  read(
+    "macos/updates/opencode-native-git-policies-2026-11-30.verification.json",
+  ),
+);
+const statsMove = JSON.parse(
+  read("macos/updates/opencode-permission-stats-2026-11-30.verification.json"),
+);
+// Current exports have compact generated JSON; the patch preserves the supplied
+// two-space personal JSONC. Reconstruct older fixtures without changing old patches.
+const rewindStatsMove = (target, kind) => {
+  if (kind === "personal") {
+    const path = join(target, "opencode.jsonc");
+    writeFileSync(
+      path,
+      JSON.stringify(JSON.parse(readFileSync(path, "utf8")), null, 2) + "\n",
+    );
+  }
+  execFileSync(
+    "git",
+    ["apply", "--reverse", join(root, "macos/updates", statsMove[kind].patch)],
+    { cwd: target },
+  );
+};
 assert.ok(
   process.env.OPENCODE_TEST_TYPESCRIPT,
   "Set OPENCODE_TEST_TYPESCRIPT to an installed typescript.js; no dependencies are installed by this test.",
@@ -57,9 +83,22 @@ test("corporate protected settings/plugins and historical acceptance remain byte
       expected,
       name,
     );
-    const output = name
-      .replace(/^common\//, "opencode/")
-      .replace(/^personal-history\//, "opencode-local/");
+    // Explicitly retired deployments retain their original source fingerprints.
+    if (
+      [
+        "common/scripts/task-report.py",
+        "common/plugins/git-offline/index.ts",
+      ].includes(name)
+    ) {
+      assert.equal(files[name.replace(/^common\//, "opencode/")], undefined);
+      continue;
+    }
+    const output =
+      name === "common/plugins/permission-stats/index.ts"
+        ? "opencode-local/plugins/permission-stats/index.ts"
+        : name
+            .replace(/^common\//, "opencode/")
+            .replace(/^personal-history\//, "opencode-local/");
     assert.equal(text(files[output]), bytes.toString("utf8"), output);
   }
 });
@@ -90,7 +129,13 @@ test("retained export settings keep seven historical MCPs and no Samov role/work
     body,
     /Samov|Goals and Approach|\bFish\b|opencode-local|discussion-map|delegated-review|NixOS|\bnsh\b/,
   );
-  assert.match(body, /XTracker/);
+  assert.doesNotMatch(
+    body,
+    /XTracker|## Git Workflow|## Architecture Principles/,
+  );
+  const engineering = text(files["opencode/skills/engineering/SKILL.md"]);
+  assert.match(engineering, /XTracker/);
+  assert.doesNotMatch(engineering, /## Git Workflow|git commit|git log/);
   assert.doesNotMatch(
     Object.keys(files)
       .filter((name) => name.startsWith("opencode/"))
@@ -100,6 +145,36 @@ test("retained export settings keep seven historical MCPs and no Samov role/work
   assert.equal(common.commands?.["problem-brief"], undefined);
   assert.ok(files["opencode-local/commands/problem-brief.md"]);
   assert.ok(files["opencode-local/problem-brief.README.md"]);
+});
+
+test("Mac permission accounting is personal-only while permissions UI remains shared", () => {
+  assert.deepEqual(personal.plugins, ["./plugins/permission-stats"]);
+  assert.equal(files["opencode/plugins/permission-stats/index.ts"], undefined);
+  assert.equal(
+    text(files["opencode-local/plugins/permission-stats/index.ts"]),
+    read("plugins/permission-stats.ts"),
+  );
+  assert.doesNotMatch(
+    text(files["opencode/README.md"]),
+    /permission-stats|permission-history/i,
+  );
+  assert.match(
+    text(files["opencode-local/README.md"]),
+    /plugins\/permission-stats/,
+  );
+  assert.match(
+    text(files["opencode-local/README.md"]),
+    /permission-history\.jsonl/,
+  );
+  for (const name of ["state.ts", "tui.ts"])
+    assert.equal(
+      text(files[`opencode/plugins/permissions/${name}`]),
+      read(`macos/sources/common/plugins/permissions/${name}`),
+    );
+  const custom = evaluate("/Users/example/custom-config/opencode-local").files;
+  const settings = JSON.parse(text(custom["opencode-local/opencode.jsonc"]));
+  assert.deepEqual(settings.plugins, ["./plugins/permission-stats"]);
+  assert.ok(custom["opencode-local/plugins/permission-stats/index.ts"]);
 });
 
 test("personal commands/roles are explicit, frontmatter-free, parent-model inheriting and manual-map only", () => {
@@ -126,9 +201,10 @@ test("personal commands/roles are explicit, frontmatter-free, parent-model inher
     text(files["opencode-local/skills/discussion-map/SKILL.md"]),
     /opencode\/autoinvoke: false/,
   );
-  assert.match(
-    text(files["opencode-local/AGENTS-personal.md"]),
-    /FBDC-<number>/,
+  assert.match(text(files["opencode-local/git-workflow.md"]), /FBDC-<number>/);
+  assert.doesNotMatch(
+    text(files["opencode-local/git-workflow.md"]),
+    /remote Git operations|git push|git pull|git fetch/,
   );
   assert.doesNotMatch(
     JSON.stringify(personal),
@@ -173,9 +249,11 @@ test("export excludes mutable/private state, external voice installation, binari
   assert.match(skill, /the project's documented shell search commands/);
   assert.doesNotMatch(skill, /\brg\b|\bfd\b|ripgrep/);
   assert.doesNotMatch(skill, /grep -r|restart OpenCode|DO NOT add.*metadata/);
-  assert.match(
-    text(files["opencode/skills/task-summary-log/SKILL.md"]),
-    /XTracker/,
+  assert.equal(files["opencode/skills/task-summary-log/SKILL.md"], undefined);
+  assert.equal(files["opencode/scripts/task-report.py"], undefined);
+  assert.doesNotMatch(
+    Object.keys(files).join("\n"),
+    /promptLogs|task-summary-log|task-report/,
   );
 });
 
@@ -292,6 +370,10 @@ test("human AGENTS explanation is documentation, not an automatically loaded def
   assert.ok(!guide.startsWith("---"), "no role/command/skill frontmatter");
   assert.match(guide, /не подхватывает его автоматически/);
   assert.match(guide, /не скрыт от файловых инструментов/);
+  assert.doesNotMatch(
+    guide,
+    /^## Git$|git-offline|Правила создания веток и коммитов/m,
+  );
   for (const [path, entry] of Object.entries(files)) {
     if (path === name || path.endsWith("README.md")) continue;
     assert.doesNotMatch(
@@ -299,6 +381,401 @@ test("human AGENTS explanation is documentation, not an automatically loaded def
       /agents\.README\.md/,
       `${path} must not inject the human guide into model instructions`,
     );
+  }
+});
+
+test("engineering patches round-trip exact recorded baselines without touching settings or user logs", () => {
+  const evidence = JSON.parse(
+    read("macos/updates/opencode-engineering-2026-11-30.verification.json"),
+  );
+  const personalR2 = JSON.parse(
+    read(
+      "macos/updates/opencode-personal-engineering-2026-11-30-r2.verification.json",
+    ),
+  );
+  const followup = JSON.parse(
+    read("macos/updates/opencode-git-workflow-2026-11-30.verification.json"),
+  );
+  const directory = mkdtempSync("/tmp/opencode/mac-engineering-patch-test-");
+  const sha = (data) => createHash("sha256").update(data).digest("hex");
+  try {
+    for (const [kind, prefix, patchName] of [
+      ["common", "opencode", "opencode-engineering-2026-11-30.patch"],
+      [
+        "personal",
+        "opencode-local",
+        "opencode-personal-engineering-2026-11-30.patch",
+      ],
+      ["personal-r2", "opencode-local", personalR2.patch],
+    ]) {
+      const record = kind === "personal-r2" ? personalR2 : evidence[kind];
+      const target = join(directory, prefix);
+      for (const [name, entry] of Object.entries(files)) {
+        if (!name.startsWith(`${prefix}/`)) continue;
+        const path = join(directory, name);
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, text(entry));
+      }
+      rewindStatsMove(target, kind === "common" ? "common" : "personal");
+      if (kind === "common")
+        execFileSync(
+          "git",
+          ["apply", "--reverse", join(root, "macos/updates", nativeGit.patch)],
+          { cwd: target },
+        );
+      // Reconstruct the historical output; the follow-up must not rewrite the
+      // already issued engineering patches or their recorded fingerprints.
+      execFileSync(
+        "git",
+        [
+          "apply",
+          "--reverse",
+          join(
+            root,
+            "macos/updates",
+            followup[kind === "common" ? "common" : "personal"].patch,
+          ),
+        ],
+        { cwd: target },
+      );
+      if (kind === "personal-r2") {
+        const path = join(target, "AGENTS-personal.md");
+        const body = readFileSync(path, "utf8");
+        const homeTools = read("config/AGENTS.md").match(
+          /^## Tools\n[\s\S]*?(?=^## )/m,
+        )?.[0];
+        assert.equal(personalR2.restoredToolsSection, homeTools);
+        assert.ok(body.includes(homeTools));
+        writeFileSync(path, body + "\n" + personalR2.preservedReportSection);
+      }
+      const manual = join(target, "promptLogs/manual.md");
+      mkdirSync(dirname(manual), { recursive: true });
+      writeFileSync(manual, "Keep this existing user journal.\n");
+      const names = [
+        ...Object.keys(files)
+          .filter((name) => name.startsWith(`${prefix}/`))
+          .map((name) => name.slice(prefix.length + 1)),
+        ...record.changedPaths,
+        ...(kind === "common" ? nativeGit.changedPaths : []),
+        ...statsMove[kind === "common" ? "common" : "personal"].changedPaths,
+        "promptLogs/manual.md",
+      ];
+      const snapshot = () =>
+        Object.fromEntries(
+          [...new Set(names)].sort().map((name) => {
+            const path = join(target, name);
+            return [name, existsSync(path) ? sha(readFileSync(path)) : null];
+          }),
+        );
+      const expected = snapshot();
+      const patch = join(root, "macos/updates", patchName);
+      assert.equal(
+        sha(readFileSync(patch)),
+        kind === "personal-r2"
+          ? personalR2.patchSha256
+          : evidence.patches[patchName],
+      );
+      assert.notEqual(
+        spawnSync("git", ["apply", "--check", patch], { cwd: target }).status,
+        0,
+        "an already-applied patch must be rejected",
+      );
+      assert.deepEqual(snapshot(), expected);
+      execFileSync("git", ["apply", "--reverse", "--check", patch], {
+        cwd: target,
+      });
+      execFileSync("git", ["apply", "--reverse", patch], { cwd: target });
+      const before = snapshot();
+      for (const name of record.changedPaths) {
+        assert.equal(before[name], record.base[name] ?? null, name);
+        assert.equal(expected[name], record.result[name] ?? null, name);
+      }
+      const changed = Object.keys(before).filter(
+        (name) => before[name] !== expected[name],
+      );
+      assert.deepEqual(changed.sort(), record.changedPaths);
+      execFileSync("git", ["apply", "--check", patch], { cwd: target });
+      const instruction = join(
+        target,
+        kind === "common" ? "AGENTS.md" : "AGENTS-personal.md",
+      );
+      const original = readFileSync(instruction);
+      writeFileSync(instruction, "Conflicting manual instructions.\n");
+      const conflict = snapshot();
+      assert.notEqual(
+        spawnSync("git", ["apply", patch], { cwd: target }).status,
+        0,
+        "a conflicting patch must fail without partial writes",
+      );
+      assert.deepEqual(snapshot(), conflict);
+      writeFileSync(instruction, original);
+      execFileSync("git", ["apply", patch], { cwd: target });
+      assert.deepEqual(snapshot(), expected);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("personal-only Git patches preserve exact TRF2 hashes, journals and unrelated export files", () => {
+  const evidence = JSON.parse(
+    read("macos/updates/opencode-git-workflow-2026-11-30.verification.json"),
+  );
+  const directory = mkdtempSync("/tmp/opencode/mac-git-workflow-patch-test-");
+  const sha = (data) => createHash("sha256").update(data).digest("hex");
+  try {
+    for (const [kind, prefix] of [
+      ["common", "opencode"],
+      ["personal", "opencode-local"],
+    ]) {
+      const record = evidence[kind];
+      const target = join(directory, prefix);
+      for (const [name, entry] of Object.entries(files)) {
+        if (!name.startsWith(`${prefix}/`)) continue;
+        const path = join(directory, name);
+        mkdirSync(dirname(path), { recursive: true });
+        const body = text(entry);
+        writeFileSync(
+          path,
+          body +
+            (name === "opencode-local/AGENTS-personal.md"
+              ? "\n" + evidence.preservedReportSection
+              : ""),
+        );
+      }
+      rewindStatsMove(target, kind);
+      if (kind === "common")
+        execFileSync(
+          "git",
+          ["apply", "--reverse", join(root, "macos/updates", nativeGit.patch)],
+          { cwd: target },
+        );
+      const manual = join(target, "promptLogs/manual.md");
+      mkdirSync(dirname(manual), { recursive: true });
+      writeFileSync(manual, "Keep this existing user journal.\n");
+      const names = [
+        ...Object.keys(files)
+          .filter((name) => name.startsWith(`${prefix}/`))
+          .map((name) => name.slice(prefix.length + 1)),
+        ...(kind === "common" ? nativeGit.changedPaths : []),
+        ...statsMove[kind].changedPaths,
+        "promptLogs/manual.md",
+      ];
+      const uniqueNames = [...new Set(names)].sort();
+      const snapshot = () =>
+        Object.fromEntries(
+          uniqueNames.map((name) => [
+            name,
+            existsSync(join(target, name))
+              ? sha(readFileSync(join(target, name)))
+              : null,
+          ]),
+        );
+      const after = snapshot();
+      for (const name of record.changedPaths)
+        assert.equal(after[name], record.result[name], name);
+      const patch = join(root, "macos/updates", record.patch);
+      assert.equal(sha(readFileSync(patch)), record.patchSha256);
+      assert.notEqual(
+        spawnSync("git", ["apply", patch], { cwd: target }).status,
+        0,
+      );
+      assert.deepEqual(snapshot(), after);
+      execFileSync("git", ["apply", "--reverse", "--check", patch], {
+        cwd: target,
+      });
+      execFileSync("git", ["apply", "--reverse", patch], { cwd: target });
+      const before = snapshot();
+      assert.deepEqual(
+        uniqueNames.filter((name) => before[name] !== after[name]),
+        record.changedPaths,
+      );
+      for (const name of record.changedPaths)
+        assert.equal(before[name], record.base[name], name);
+      execFileSync("git", ["apply", "--check", patch], { cwd: target });
+      for (const name of record.changedPaths) {
+        const path = join(target, name);
+        const original = readFileSync(path);
+        writeFileSync(path, "Conflicting manual content.\n");
+        const conflict = snapshot();
+        assert.notEqual(
+          spawnSync("git", ["apply", patch], { cwd: target }).status,
+          0,
+          `conflict in ${name} must refuse the entire patch`,
+        );
+        assert.deepEqual(snapshot(), conflict);
+        writeFileSync(path, original);
+      }
+      execFileSync("git", ["apply", patch], { cwd: target });
+      assert.deepEqual(snapshot(), after);
+      if (kind === "personal") {
+        const body = readFileSync(join(target, "AGENTS-personal.md"), "utf8");
+        assert.ok(body.includes(evidence.toolsSection));
+        assert.ok(body.endsWith(evidence.preservedReportSection));
+      }
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("native Git policy patch removes only the retired plugin and updates two guides atomically", () => {
+  const directory = mkdtempSync("/tmp/opencode/mac-native-git-patch-test-");
+  const sha = (data) => createHash("sha256").update(data).digest("hex");
+  try {
+    for (const [name, entry] of Object.entries(files)) {
+      if (!name.startsWith("opencode/")) continue;
+      const path = join(directory, name.slice("opencode/".length));
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text(entry));
+    }
+    rewindStatsMove(directory, "common");
+    assert.equal(files["opencode/plugins/git-offline/index.ts"], undefined);
+    const manual = join(directory, "promptLogs/manual.md");
+    mkdirSync(dirname(manual), { recursive: true });
+    writeFileSync(manual, "Keep this existing user journal.\n");
+    const names = [
+      ...new Set([
+        ...Object.keys(files)
+          .filter((name) => name.startsWith("opencode/"))
+          .map((name) => name.slice("opencode/".length)),
+        ...nativeGit.changedPaths,
+        ...statsMove.common.changedPaths,
+        "promptLogs/manual.md",
+      ]),
+    ].sort();
+    const snapshot = () =>
+      Object.fromEntries(
+        names.map((name) => {
+          const path = join(directory, name);
+          return [name, existsSync(path) ? sha(readFileSync(path)) : null];
+        }),
+      );
+    const after = snapshot();
+    for (const name of nativeGit.changedPaths)
+      assert.equal(after[name], nativeGit.result[name] ?? null, name);
+    const patch = join(root, "macos/updates", nativeGit.patch);
+    assert.equal(sha(readFileSync(patch)), nativeGit.patchSha256);
+    assert.notEqual(
+      spawnSync("git", ["apply", patch], { cwd: directory }).status,
+      0,
+    );
+    assert.deepEqual(snapshot(), after);
+    execFileSync("git", ["apply", "--reverse", "--check", patch], {
+      cwd: directory,
+    });
+    execFileSync("git", ["apply", "--reverse", patch], { cwd: directory });
+    const before = snapshot();
+    for (const name of nativeGit.changedPaths)
+      assert.equal(before[name], nativeGit.base[name], name);
+    assert.deepEqual(
+      names.filter((name) => before[name] !== after[name]),
+      nativeGit.changedPaths,
+    );
+    execFileSync("git", ["apply", "--check", patch], { cwd: directory });
+    for (const name of nativeGit.changedPaths) {
+      const path = join(directory, name);
+      const original = readFileSync(path);
+      writeFileSync(path, "Conflicting user content.\n");
+      const conflict = snapshot();
+      assert.notEqual(
+        spawnSync("git", ["apply", patch], { cwd: directory }).status,
+        0,
+      );
+      assert.deepEqual(snapshot(), conflict);
+      writeFileSync(path, original);
+    }
+    execFileSync("git", ["apply", patch], { cwd: directory });
+    assert.deepEqual(snapshot(), after);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("Permission Stats migration patches round-trip exactly and preserve unrelated files and journals", () => {
+  const directory = mkdtempSync(
+    "/tmp/opencode/mac-permission-stats-patch-test-",
+  );
+  const sha = (data) => createHash("sha256").update(data).digest("hex");
+  try {
+    for (const [kind, prefix] of [
+      ["common", "opencode"],
+      ["personal", "opencode-local"],
+    ]) {
+      const record = statsMove[kind];
+      const target = join(directory, prefix);
+      for (const [name, entry] of Object.entries(files)) {
+        if (!name.startsWith(`${prefix}/`)) continue;
+        const path = join(directory, name);
+        mkdirSync(dirname(path), { recursive: true });
+        const body = text(entry);
+        writeFileSync(
+          path,
+          name === "opencode-local/opencode.jsonc"
+            ? JSON.stringify(JSON.parse(body), null, 2) + "\n"
+            : body,
+        );
+      }
+      const manual = join(target, "state/opencode/permission-history.jsonl");
+      mkdirSync(dirname(manual), { recursive: true });
+      writeFileSync(manual, '{"existing":"permission decision"}\n');
+      const names = [
+        ...new Set([
+          ...Object.keys(files)
+            .filter((name) => name.startsWith(`${prefix}/`))
+            .map((name) => name.slice(prefix.length + 1)),
+          ...record.changedPaths,
+          "state/opencode/permission-history.jsonl",
+        ]),
+      ].sort();
+      const snapshot = () =>
+        Object.fromEntries(
+          names.map((name) => {
+            const path = join(target, name);
+            return [name, existsSync(path) ? sha(readFileSync(path)) : null];
+          }),
+        );
+      const after = snapshot();
+      for (const name of record.changedPaths)
+        assert.equal(after[name], record.result[name] ?? null, name);
+      const patch = join(root, "macos/updates", record.patch);
+      assert.equal(sha(readFileSync(patch)), record.patchSha256);
+      assert.notEqual(
+        spawnSync("git", ["apply", patch], { cwd: target }).status,
+        0,
+      );
+      assert.deepEqual(snapshot(), after);
+      execFileSync("git", ["apply", "--reverse", "--check", patch], {
+        cwd: target,
+      });
+      execFileSync("git", ["apply", "--reverse", patch], { cwd: target });
+      const before = snapshot();
+      for (const name of record.changedPaths)
+        assert.equal(before[name], record.base[name] ?? null, name);
+      assert.deepEqual(
+        names.filter((name) => before[name] !== after[name]),
+        record.changedPaths,
+      );
+      execFileSync("git", ["apply", "--check", patch], { cwd: target });
+      for (const name of record.changedPaths) {
+        const path = join(target, name);
+        const original = existsSync(path) ? readFileSync(path) : null;
+        mkdirSync(dirname(path), { recursive: true });
+        writeFileSync(path, "Conflicting user content.\n");
+        const conflict = snapshot();
+        assert.notEqual(
+          spawnSync("git", ["apply", patch], { cwd: target }).status,
+          0,
+        );
+        assert.deepEqual(snapshot(), conflict);
+        if (original) writeFileSync(path, original);
+        else rmSync(path);
+      }
+      execFileSync("git", ["apply", patch], { cwd: target });
+      assert.deepEqual(snapshot(), after);
+    }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
   }
 });
 

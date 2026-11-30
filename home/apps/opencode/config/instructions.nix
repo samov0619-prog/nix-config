@@ -22,4 +22,17 @@ in
     ./AGENTS.md
     ./AGENTS.corporate-personal.md
   ];
+  homeEngineering = builtins.readFile ../skills/engineering/SKILL.md;
+  homePersonalGit = merge [
+    ./git-personal.md
+    ./git-home.md
+  ];
+  corporateEngineering = merge [
+    ../skills/engineering/SKILL.md
+    ./engineering-corporate.md
+  ];
+  corporatePersonalGit = merge [
+    ./git-personal.md
+    ./git-corporate-personal.md
+  ];
 }

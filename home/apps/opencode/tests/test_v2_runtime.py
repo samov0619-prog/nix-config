@@ -245,9 +245,12 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
             )
     generation = os.environ.get("OPENCODE_TEST_HM_GENERATION")
     # Source-only fixtures opt in; installed-generation checks follow its layout.
-    model_calls_enabled = not generation or (
-        Path(generation) / "home-files/.config/opencode/plugins/model-calls-v2"
-    ).is_dir()
+    model_calls_enabled = (
+        not generation
+        or (
+            Path(generation) / "home-files/.config/opencode/plugins/model-calls-v2"
+        ).is_dir()
+    )
     if generation and not mac:
         installed = Path(generation) / "home-files/.config/opencode/opencode.jsonc"
         assert json.loads(installed.read_text()).get("formatter", False) is False
@@ -258,7 +261,6 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
         config.mkdir(parents=True)
         (config / "opencode.json").write_text(json.dumps(settings))
         entries = [
-            ("git-offline", "git-offline.ts"),
             ("permission-stats", "permission-stats.ts"),
             ("model-calls", "model-calls.ts"),
             ("skill-stats", "skill-stats.ts"),
@@ -277,9 +279,11 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                 plugin.parent.mkdir(parents=True, exist_ok=True)
                 plugin.symlink_to(
                     Path(generation)
-                    / ("home-files/.config/opencode-local/plugins/agent-todo"
-                       if name == "agent-todo"
-                       else f"home-files/.config/opencode/plugins/{name}-v2"),
+                    / (
+                        "home-files/.config/opencode-local/plugins/agent-todo"
+                        if name == "agent-todo"
+                        else f"home-files/.config/opencode/plugins/{name}-v2"
+                    ),
                     target_is_directory=True,
                 )
             else:
@@ -301,28 +305,56 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                         (plugin / target).write_text(
                             (SOURCE / "plugins" / source).read_text()
                         )
-        skill_ids = ["discussion-map", "git-regression-rollback"]
+        skill_ids = ["discussion-map", "git-regression-rollback", "engineering"]
         for skill_id in skill_ids:
             skill = config / "skills" / skill_id / "SKILL.md"
             skill.parent.mkdir(parents=True)
             if generation:
                 skill.symlink_to(
                     Path(generation)
-                    / ("home-files/.config/opencode-local/skills"
-                       if skill_id == "discussion-map"
-                       else "home-files/.config/opencode/skills")
+                    / (
+                        "home-files/.config/opencode-local/skills"
+                        if skill_id == "discussion-map"
+                        else "home-files/.config/opencode/skills"
+                    )
                     / skill_id
                     / "SKILL.md"
+                )
+            elif skill_id == "engineering":
+                skill.write_text(
+                    subprocess.check_output(
+                        [
+                            "nix",
+                            "eval",
+                            "--offline",
+                            "--raw",
+                            "--file",
+                            str(SOURCE / "config/instructions.nix"),
+                            "corporateEngineering" if mac else "homeEngineering",
+                        ],
+                        text=True,
+                    )
                 )
             elif skill_id == "discussion-map":
                 # Exercise the actual personal output's manual-only metadata,
                 # not the auto-invoked source kept for historical consumers.
-                skill.write_text(json.loads(subprocess.check_output(
-                    ["nix", "eval", "--offline", "--json", "--file",
-                     str(SOURCE / "config/personal-layers.nix"), "--apply",
-                     'f: (f {}).home.files."skills/discussion-map/SKILL.md".text'],
-                    text=True,
-                )))
+                skill.write_text(
+                    json.loads(
+                        subprocess.check_output(
+                            [
+                                "nix",
+                                "eval",
+                                "--offline",
+                                "--json",
+                                "--file",
+                                str(SOURCE / "config/personal-layers.nix"),
+                                "--apply",
+                                'f: (f {}).home.files."skills/discussion-map/SKILL.md".text',
+                            ],
+                            text=True,
+                        )
+                    )
+                )
             else:
                 skill.write_text(
                     (SOURCE / "skills" / skill_id / "SKILL.md").read_text()
@@ -333,9 +365,16 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
             todo_settings = json.loads(
                 subprocess.check_output(
                     [
-                        "nix", "eval", "--offline", "--json", "--file",
-                        str(SOURCE / "config/todo-settings.nix"), "--apply",
-                        "f: f { todoDirectory = " + json.dumps(str(root / "agent-todo")) + "; }",
+                        "nix",
+                        "eval",
+                        "--offline",
+                        "--json",
+                        "--file",
+                        str(SOURCE / "config/todo-settings.nix"),
+                        "--apply",
+                        "f: f { todoDirectory = "
+                        + json.dumps(str(root / "agent-todo"))
+                        + "; }",
                     ],
                     text=True,
                 )
@@ -520,7 +559,6 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                     if plugin["id"].startswith("local.")
                 ]
                 expected_plugins = {
-                    "local.git-offline",
                     "local.permission-stats",
                     "local.model-calls",
                     "local.skill-stats",
@@ -556,6 +594,7 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                 for skill_id in [
                     "discussion-map",
                     "git-regression-rollback",
+                    "engineering",
                 ]:
                     expected = next(
                         line.removeprefix("description: ")
@@ -604,8 +643,14 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
 
                 def parent_snapshot(sid):
                     parent = api(f"session/{sid}")["data"].get("parentID")
-                    return parent, ({m["id"] for m in api(f"session/{parent}/message?limit=100")["data"]}
-                                    if parent else set())
+                    return parent, (
+                        {
+                            m["id"]
+                            for m in api(f"session/{parent}/message?limit=100")["data"]
+                        }
+                        if parent
+                        else set()
+                    )
 
                 def settle_parent(snapshot, child):
                     parent, before = snapshot
@@ -615,14 +660,19 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                     # Do not let that request consume the next fixture's mock tool/error.
                     deadline = time.monotonic() + 10
                     while not any(
-                        m["id"] not in before and m.get("metadata", {}).get("childID") == child
+                        m["id"] not in before
+                        and m.get("metadata", {}).get("childID") == child
                         for m in api(f"session/{parent}/message?limit=100")["data"]
                     ):
-                        assert time.monotonic() < deadline, "child report was not delivered"
+                        assert time.monotonic() < deadline, (
+                            "child report was not delivered"
+                        )
                         time.sleep(0.02)
                     api(f"experimental/session/{parent}/wait", {}, "POST")
 
-                def prompt(sid, expected_model, effort=None, title=False, parent_model=None):
+                def prompt(
+                    sid, expected_model, effort=None, title=False, parent_model=None
+                ):
                     snapshot = parent_snapshot(sid)
                     start = len(MockResponses.requests)
                     api(f"session/{sid}/prompt", {"text": "Reply briefly."})
@@ -636,10 +686,7 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                         allowed.add(title_model)
                     if parent_model:
                         allowed.add(parent_model)
-                    assert all(
-                        req["model"] in allowed
-                        for req in requests
-                    ), requests
+                    assert all(req["model"] in allowed for req in requests), requests
                     if effort:
                         assert any(
                             req.get("reasoning", {}).get("effort") == effort
@@ -792,11 +839,16 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                 settle_parent(snapshot, child)
                 assert (
                     len(MockResponses.requests[start:]) == 2
-                    and all(r["model"] == "big-pickle" for r in MockResponses.requests[start:])
+                    and all(
+                        r["model"] == "big-pickle"
+                        for r in MockResponses.requests[start:]
+                    )
                     and api(f"session/{child}")["data"]["outcome"] == "failed"
-                ), {"models": [r["model"] for r in MockResponses.requests[start:]],
+                ), {
+                    "models": [r["model"] for r in MockResponses.requests[start:]],
                     "session": api(f"session/{child}"),
-                    "messages": api(f"session/{child}/message?limit=5")}
+                    "messages": api(f"session/{child}/message?limit=5"),
+                }
                 print("PASS: provider error does not fall back to a paid provider")
                 paid = json.loads(
                     (SOURCE / "plugins/model-routing/routing-models.json").read_text()
@@ -837,11 +889,14 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                 assert (
                     compact_requests and compact_requests[0]["model"] == "gpt-6.1-sol"
                 ), compact_requests
-                assert (
-                    compact_requests[0].get("reasoning", {}).get("effort") == ("xhigh" if native else "high")
+                assert compact_requests[0].get("reasoning", {}).get("effort") == (
+                    "xhigh" if native else "high"
                 ), compact_requests
-                print("PASS: paid native compaction preserves Plan XHigh" if native else
-                      "PASS: paid textual compaction uses High after Plan XHigh")
+                print(
+                    "PASS: paid native compaction preserves Plan XHigh"
+                    if native
+                    else "PASS: paid textual compaction uses High after Plan XHigh"
+                )
                 if native:
                     assert any(
                         item.get("type") == "compaction_trigger"
@@ -849,64 +904,48 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                     )
                     print("PASS: native streamed checkpoint compaction routing")
                 assert api(f"session/{session_id}")["data"]["metadata"]["foreign"] == 1
-                report = json.loads(
-                    subprocess.check_output(
-                        [
-                            sys.executable,
-                            str(SOURCE / "scripts/task-report.py"),
-                            "--session",
-                            session_id,
-                            "--json",
-                        ],
-                        env=env,
-                    )
-                )
-                assert report["storage"] == "v2", report
-                # Seven original usage samples plus three resumed-parent replies.
-                assert (
-                    report["totals"]["input"] == 200
-                    and report["totals"]["output"] == 40
-                ), report["totals"]
-                assert (
-                    report["processed_total_tokens"] == 240
-                    and report["compactions"] == 2
-                ), report
-                calls = report["model_calls"]
                 if model_calls_enabled:
-                    assert {row["kind"] for row in calls} == {
-                        "primary", "title", "generate", "compaction",
-                    }, calls
+                    rows = [
+                        json.loads(line)
+                        for path in (root / "state/opencode/model-calls").glob(
+                            "*.jsonl"
+                        )
+                        for line in path.read_text().splitlines()
+                    ]
+                    family = [
+                        row for row in rows if row["sessionID"] in (session_id, child)
+                    ]
+                    attempts = [row for row in family if row["event"] == "attempt"]
+                    responses = {
+                        row["id"]: row["status"]
+                        for row in family
+                        if row["event"] == "response"
+                    }
+                    assert {row["kind"] for row in attempts} == {
+                        "primary",
+                        "title",
+                        "generate",
+                        "compaction",
+                    }, attempts
                     assert any(
-                        row["kind"] == "title" and row["wireModel"] == "gpt-6-luna"
-                        and row["effort"] == "low" for row in calls
-                    ), calls
+                        row["kind"] == "title"
+                        and row["wireModel"] == "gpt-6-luna"
+                        and row["effort"] == "low"
+                        for row in attempts
+                    ), attempts
                     assert any(
-                        row["sessionID"] == child and row["agent"] == "explore"
-                        and row.get("http_status") == 400 for row in calls
-                    ), calls
-                    assert all(row.get("http_status") in (200, 400) for row in calls), calls
+                        row["sessionID"] == child
+                        and row["agent"] == "explore"
+                        and responses.get(row["id"]) == 400
+                        for row in attempts
+                    ), family
+                    assert set(responses.values()) <= {200, 400}, responses
                     assert any(
-                        row["kind"] == "primary" and row.get("variant") == "xhigh"
-                        and row.get("effort") == "xhigh" for row in calls
-                    ), calls
-                else:
-                    assert calls == [], calls
-                recent = json.loads(
-                    subprocess.check_output(
-                        [
-                            sys.executable,
-                            str(SOURCE / "scripts/task-report.py"),
-                            "--recent",
-                            "10",
-                            "--json",
-                        ],
-                        env=env,
-                    )
-                )
-                assert {session_id, child} <= {row["id"] for row in recent}, recent
-                print(
-                    "PASS: real V2 SQLite read-only accounting, exact tokens, children and recent sessions"
-                )
+                        row["kind"] == "primary"
+                        and row.get("variant") == "xhigh"
+                        and row.get("effort") == "xhigh"
+                        for row in attempts
+                    ), attempts
                 print("PASS: live root routing affects existing children and Plan")
                 free = api(
                     "session",
@@ -924,22 +963,6 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                 )["data"]["id"]
                 prompt(free, "big-pickle", title="big-pickle")
                 print("PASS: new free session title also uses Big Pickle")
-                free_report = json.loads(
-                    subprocess.check_output(
-                        [
-                            sys.executable,
-                            str(SOURCE / "scripts/task-report.py"),
-                            "--session",
-                            free,
-                            "--json",
-                        ],
-                        env=env,
-                    )
-                )
-                assert (any(
-                    row["kind"] == "title" and row["wireModel"] == "big-pickle"
-                    for row in free_report["model_calls"]
-                ) if model_calls_enabled else free_report["model_calls"] == []), free_report["model_calls"]
                 retry_session = api("session", {"title": "Retry fixture"})["data"]["id"]
                 start = len(MockResponses.requests)
                 MockResponses.fail_next, MockResponses.fail_status = True, 429
@@ -948,21 +971,6 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                 assert len(MockResponses.requests[start:]) >= 2, (
                     "retry was not exercised"
                 )
-                retry_report = json.loads(
-                    subprocess.check_output(
-                        [
-                            sys.executable,
-                            str(SOURCE / "scripts/task-report.py"),
-                            "--session",
-                            retry_session,
-                            "--json",
-                        ],
-                        env=env,
-                    )
-                )
-                assert [r.get("http_status") for r in retry_report["model_calls"]] == (
-                    [429, 200] if model_calls_enabled else []
-                ), retry_report["model_calls"]
                 if not native:
                     sid = api(
                         "session",
@@ -1002,22 +1010,13 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                         MockResponses.next_tool_command = command
                         prompt(sid, "gpt-6.1-sol", "high")
                         state = last_tool(sid)
-                        assert (
-                            (state["status"] == "error") == denied
-                        ), state
+                        assert (state["status"] == "error") == denied, state
                         assert not marker.exists(), (
                             "compound command executed before policy denial"
                         )
                     print(
                         "PASS: native shell parser enforces Git policies over saved Always, including compound/-C and cached show -n"
                     )
-                    tool_report = json.loads(subprocess.check_output(
-                        [sys.executable, str(SOURCE / "scripts/task-report.py"),
-                         "--session", sid, "--json"], env=env,
-                    ))
-                    assert tool_report["tools"]["shell"]["calls"] == 4, tool_report["tools"]
-                    assert tool_report["tools"]["shell"]["errors"] == 3, tool_report["tools"]
-                    print("PASS: read-only accounting hydrates actual split tool parts (four calls, three denials)")
                     history = root / "state/opencode/permission-history.jsonl"
                     rows = [
                         json.loads(line) for line in history.read_text().splitlines()
@@ -1061,7 +1060,9 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                     )
                 )
                 observed = {row["skill"]: row for row in skill_report["skills"]}
-                assert observed["git-regression-rollback"]["completed"] == 1, skill_report
+                assert observed["git-regression-rollback"]["completed"] == 1, (
+                    skill_report
+                )
                 assert observed["missing-fixture-skill"]["error"] == 1, skill_report
                 assert len(skill_report["examples"]) == 2, skill_report
                 assert all(
@@ -1386,8 +1387,10 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                     "PASS: legacy session model references resolve without selectable aliases"
                 )
                 attempts = []
+                journal = []
                 for path in (root / "state/opencode/model-calls").glob("*.jsonl"):
                     rows = [json.loads(line) for line in path.read_text().splitlines()]
+                    journal.extend(rows)
                     attempts.extend(row for row in rows if row["event"] == "attempt")
                     assert path.stat().st_mode & 0o777 == 0o600
                     assert not any(
@@ -1401,6 +1404,28 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                         )
                     )
                 if model_calls_enabled:
+                    assert {row["kind"] for row in attempts} >= {
+                        "primary",
+                        "title",
+                        "generate",
+                        "compaction",
+                    }
+                    assert any(
+                        row["sessionID"] == free
+                        and row["kind"] == "title"
+                        and row["wireModel"] == "big-pickle"
+                        for row in attempts
+                    )
+                    assert any(
+                        row["sessionID"] == child and row["agent"] == "explore"
+                        for row in attempts
+                    )
+                    assert [
+                        row["status"]
+                        for row in journal
+                        if row["sessionID"] == retry_session
+                        and row["event"] == "response"
+                    ] == [429, 200]
                     assert len(attempts) == len(MockResponses.requests), (
                         len(attempts),
                         len(MockResponses.requests),
@@ -1416,7 +1441,9 @@ def main(binary, catalog_only=False, mac=False, native=False, limits_only=False)
                     )
                 else:
                     assert not (root / "state/opencode/model-calls").exists()
-                    print("PASS: disabled HM logger is not loaded and creates no journal")
+                    print(
+                        "PASS: disabled HM logger is not loaded and creates no journal"
+                    )
             except Exception:
                 log.flush()
                 text = log_path.read_text()

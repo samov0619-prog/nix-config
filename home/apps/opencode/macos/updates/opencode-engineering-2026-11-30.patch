@@ -1,0 +1,913 @@
+diff --git a/AGENTS.md b/AGENTS.md
+index 8bb4da5..0577d6a 100644
+--- a/AGENTS.md
++++ b/AGENTS.md
+@@ -1,148 +1,46 @@
+-# Shared Engineering Rules
++# Shared Rules
+ 
+-## Engineering Choices — High Priority
++## Engineering Skill
+ 
+-- Apply this rule before proposing an approach, designing a solution or making
+-  changes. Among solutions that meet the requirements, prefer the supported,
+-  conventional approach over a custom one even when the custom implementation
+-  seems quicker or more familiar. Any departure requires the justification below;
+-  do not wait for the user to request this comparison.
+-- Default to built-in, officially supported capabilities and documented public APIs
+-  before adding custom code, wrappers, hooks, patches or dependencies. Choose the
+-  simplest maintained solution that meets the actual requirements.
+-- Follow established project conventions and current upstream recommendations for
+-  the version in use. Treat best practices as contextual guidance, not a reason
+-  to overengineer, expand scope or rewrite working code; do not copy a known-bad
+-  pattern just because it already exists.
+-- Before taking a custom or unsupported path, identify the concrete requirement,
+-  bug or compatibility constraint that the supported approach cannot satisfy.
+-  Explain the evidence and maintenance trade-off; ask before introducing a
+-  significant long-term maintenance burden. Do not invent missing API capabilities
+-  or treat an undocumented workaround as supported.
+-- Prefer these defaults without requiring reminders from the user. Explicit task
+-  requirements and verified project constraints take precedence; preserve accepted
+-  fixes unless their removal conditions are met.
++- Before proposing a technical design, changing code or configuration, reviewing
++  code, or performing Git operations beyond local read-only inspection, load the
++  `engineering` skill. Do not load it for simple repository questions, file
++  lookups or explanations that do not involve those activities.
++- Reuse the skill if its current instructions are already in context.
+ 
+-## Architecture Principles
++## General Boundaries
+ 
+-- Prefer the simplest design that meets current requirements. Do not add speculative
+-  abstractions, layers or dependencies for hypothetical future needs.
+-- Give modules clear responsibilities: keep closely related behavior together and
+-  minimize coupling between independent concerns.
+-- Make dependencies explicit. Avoid dependency cycles, hidden shared mutable state
+-  and implicit cross-module coordination.
+-- Define clear interfaces and contracts, preserve their invariants, and handle
+-  failures predictably rather than hiding them.
+-- Keep core logic independently testable; separate external I/O and side effects
+-  where useful, without forcing extra layers around every small operation.
+-- Share code when it represents the same knowledge or rule. Do not merge unrelated
+-  behavior merely because its implementation looks similar.
+-- Respect the existing architecture and keep changes proportional to the task.
+-  A local request does not authorize redesign; these principles mandate no named
+-  methodology, folder structure or module size.
++- Do not include secrets or unnecessary personal data in responses, reports or
++  files intended for handoff.
++- Do not bypass task restrictions through other tools or subagents.
+ 
+ ## Source Exploration
+ 
+-- Use `glob` for filename discovery, `grep` for targeted content searches, and
+-  `read` for small, selected passages. Continue direct lookups while they narrow
+-  the search or verify a concrete finding; there is no tool-call quota.
+ - If exploration repeats without new evidence or a narrower scope, change the
+   approach: test a specific hypothesis or narrow the source and query. Reuse prior
+   findings instead of repeatedly retrieving the same material.
+ - Keep large source files and logs out of the conversation. When a tool saves a
+-  large result as an artifact, extract only the relevant evidence from that
+-  artifact. Select the narrowest useful source, never a home directory just to
+-  discover a filename.
+-- Use native tool-output artifacts with targeted `grep` and `read`; do not reload
+-  a large result just because a preview was truncated. Account for pagination,
+-  collapsed sections and truncated output when gathering evidence. A partial
+-  search or unread source cannot establish absence; inspect decision-relevant
+-  gaps where permitted and possible, and disclose material access or coverage limits.
+-- Before relying on a source for a consequential claim or decision, read the
+-  relevant reasoning and context through to the outcome, including material
+-  comments, updates and caveats. Do not treat a title, opening description,
+-  excerpt, summary or status label as sufficient evidence by itself. Follow
+-  references that could materially change the conclusion, including solutions
+-  and alternatives; keep the investigation scoped to the task rather than
+-  traversing unrelated links.
+-- Check that evidence applies to the target version, environment and relevant
+-  revision. For capability claims, distinguish proposals, unmerged patches,
+-  merged changes and released features; verify actual availability and support
+-  in the target setup rather than inferring them from upstream status alone.
++  large result as an artifact, extract only information relevant to the task.
++  Limit searches to relevant directories, expanding the scope when needed.
++- Account for truncated output and incomplete search results: they do not prove
++  absence. Investigate gaps material to the conclusion; if that is not possible,
++  state the limitations.
++- Before a consequential conclusion, read the relevant part of the source,
++  including the discussion's outcome, important updates and caveats. Follow links
++  that could change the conclusion rather than relying on a title or summary.
++- Check that information applies to the version and environment in use. A proposal
++  or merged change does not establish that a capability is available and supported
++  in the target setup.
+ - Use tools for mechanical extraction, counting and transformation, without an
+   extra model call. Delegate only when separate analysis is justified and
+   delegation is permitted, choosing an available role appropriate to the task.
+   Give the child a source scope, question and expected evidence; avoid duplicating
+   its work.
+-- Load a skill only when its advertised description matches the current task or
+-  the user explicitly requests it. Reuse instructions already in the current
+-  context unless the skill has changed; do not reload it for every follow-up.
+-  Keep skill permission restrictions intact; a subagent is not a permission bypass.
+-
+-## Working Files and Artifacts
+-
+-- Keep durable source, tests and documentation in the project when in scope.
+-  Use an agreed persistent location for external artifacts needed for recovery or
+-  handoff: `/tmp` retention is not guaranteed.
+-- Minimize sensitive diagnostic data and restrict access to private directories
+-  and files. Do not include secrets in reports or transferable packages.
+-- Clean up only known disposable files created for the current task, subject to
+-  normal permissions. Never broadly clean old/other tasks' files or delete the
+-  only copy of a needed result.
+-- Report useful retained artifacts with their paths and purpose, not every
+-  scratch file. These rules do not authorize writes in read-only tasks or Plan.
+-
+-## Formatting
+-
+-- Use the project's declared formatter, configuration and version through its CLI,
+-  only on changed files. Do not replace tooling with model-generated reformatting.
+-- If no formatter is declared for that file type, preserve the existing layout;
+-  do not choose a global fallback. Keep lint fixes separate from formatting.
+-
+-## Verification and Resources
+-
+-- Do not run builds automatically as pre-commit or pre-push verification. Requests
+-  to review, generally verify changes, or commit if everything looks good do not
+-  authorize builds. An explicit request to build a named project or check that its
+-  build passes authorizes that build; do not ask for redundant confirmation.
+-- For resource-intensive checks, obtain approval if the user's request does not
+-  already cover the command and scope. Use the project's documented command when
+-  the requested target is clear; clarify only material ambiguity or work beyond
+-  the authorized scope. Announce approved work before starting it; never launch
+-  it silently in the background or in parallel.
+-- Small local unit tests, lint, and static checks that do not build the project
+-  may run without separate approval. Ask first when the resource cost is unknown
+-  and the user's request does not already authorize that check.
+-- Reuse verification already performed by the user. If later changes invalidate
+-  its coverage, explain the gap and provide a manual verification command instead
+-  of starting another build, unless the user explicitly requested that build.
+-- Clearly distinguish completed checks from checks not run. Never describe
+-  unbuilt or untested changes as fully verified.
+-- Define expected behavior using agreed requirements, documented contracts,
+-  known-good examples, or justified invariants—not solely the current
+-  implementation's output.
+-- Add fixtures and reproducible scenarios where they provide useful coverage.
+-  Reuse suitable test infrastructure and extend it when needed.
+-- Exercise actual implementation paths. Distinguish fixture/mock coverage from
+-  evidence about real integration, user interfaces, and target environments.
+-- Do not weaken checks or change expected results merely to make tests pass.
+-  Justify changed expectations through changed requirements or evidence that
+-  the previous expectation was incorrect.
+-
+-## Code Comments
+-
+-- Follow the project's documentation conventions, including required API docs
+-  and machine-readable annotations.
+-- Avoid comments that merely restate nearby code. Add comments when they clarify
+-  non-obvious intent, invariants, trade-offs, external constraints or pitfalls.
+-- Keep comments affected by your changes accurate. Update or remove explanations
+-  made stale by those changes; preserve unrelated meaningful comments.
+-- Do not expand the task into comment cleanup or unrelated refactoring. Preserve
+-  required legal notices and tool directives.
+ 
+ ## User Actions
+ 
+-- When the user needs to take an action after agent work, ALWAYS provide a clear, ordered plan for verification, deployment, diagnosis, or other follow-up. Aim for no more than 10 steps.
++- If the user needs to act after your work, give concrete actions in the required
++  order and the expected result.
+ 
+ # Global Rules
+ 
+@@ -157,65 +55,3 @@
+ - Use summaries and previews to navigate. If conversion or truncation may omit
+   a decision-relevant detail, verify it with a targeted lookup; do not load
+   the entire raw artifact when a small excerpt or field selection is enough.
+-
+-## Requirements Sources
+-
+-- For code review under this corporate policy, establish the external task
+-  requirements/specification (TZ) before assessing task conformance. This rule
+-  comes from this `AGENTS.md`, not from the existence of an MR or a work-like
+-  hostname/branch. Use a supplied task/document first; otherwise discover it from
+-  the selected MR's description, title and source branch, or from the selected
+-  local branch/range when that is the review target. Never substitute the current
+-  checkout's task for an unrelated MR.
+-- Use XTracker for current corporate tasks. Use available, permitted read-only
+-  issue-tracker/Wiki MCP tools to read the task and its linked requirements.
+-  The configuration may expose `MCP-XTRACKER`, `MCP-WIKI` and `MCP-GITLAB`;
+-  discover actual tools and respect
+-  disabled/unavailable servers rather than guessing methods or enabling them.
+-  A task's own substantive acceptance criteria may be the requirements; a separate
+-  Wiki page is not mandatory when no additional specification is referenced.
+-- Verify the source's task relationship and relevant product/platform/release and
+-  revision from links, metadata and contents. A number in a branch, matching
+-  digits with another prefix or a similar document title is a lead, not proof.
+-  Read applicable acceptance criteria and API/UI contracts, not just search previews.
+-- If direct discovery does not identify an unambiguous applicable source, ask for
+-  the task/link or the specific ambiguity before claiming task conformance.
+-  If a source is evident and accessible, use it without asking the user to repeat
+-  it. An access failure is not proof that no TZ exists. Do not silently substitute
+-  code-inferred intent for required external requirements.
+-- A task without external requirements or an explicitly technical-only review is
+-  possible: use an explicit user agreement for this task, record its scope and
+-  alternate requirements basis, and do not ask again while it still applies.
+-  Missing required sources mean incomplete requirements coverage, not a code bug
+-  or permission to claim task conformance. Keep source IDs/revisions/sections and
+-  agreed clarifications with the assessment; check material requirements even
+-  when code looks technically sound.
+-
+-## Git Workflow
+-
+-These corporate rules take precedence over general Git workflow defaults.
+-
+-- Create Git commits ONLY after a separate explicit user request to commit the
+-  current task changes. Review, completion and checkpoint requests do not authorize
+-  a commit. Without that request, leave changes uncommitted and report their state.
+-- Keep `git commit` permission at Ask; do not request or save Always approval for it.
+-- ALWAYS match my personal branch and commit style.
+-- Before creating a branch or commit, discover it via this command:
+-  `git log --author="$(git config user.name)" --oneline --branches --remotes -n 15`
+-- FOLLOW ONLY these patterns, UNLESS explicitly told to work on someone else's branch or style.
+-- ALWAYS ASK for the task/ticket number if missing in the context, BEFORE creating a branch/commit.
+-- The ticket identifier must come ONLY from the user's discovered git history or from
+-  what the user explicitly provides. Otherwise, ASK.
+-- NEVER ATTEMPT remote Git operations, including `git push`, `git pull`, and `git fetch`.
+-  All network syncs must be done by me manually, including operations requiring authentication.
+-- IF remote sync is critical AND I haven't mentioned updating it (e.g. "synced"), ALWAYS ASK me to sync.
+-
+-## Task Log
+-
+-- Create or update a task log ONLY when the user explicitly asks («создай лог», «обнови лог»).
+-  Then load the `task-summary-log` skill: one short summary per task in `./promptLogs/`
+-  of the project the log is for.
+-- For a requested log, ask for the XTracker task key if missing in the context.
+-  The key is optional: continue without it if the user declines or has none.
+-- ALWAYS write the log in English.
+-- Get the date only with `date -u +%Y-%m-%d`. NEVER write secrets into the log.
+diff --git a/README.md b/README.md
+index ffd2ddd..70b2a7a 100644
+--- a/README.md
++++ b/README.md
+@@ -166,14 +166,14 @@ opencode debug config
+ 
+ Пути указаны относительно каталога `~/.config/opencode/`.
+ 
+-| Путь                     | Назначение                                                                                                                                                    |
+-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+-| `AGENTS.md`              | Глобальные правила: исследование исходников, проверка изменений, источники требований для ревью и Git.                                                        |
+-| `opencode.jsonc`         | Модели, провайдеры (`copilot`, `openai`), разрешения и шесть MCP: `MCP-WIKI`, `MCP-KAITEN` (отключён), `MCP-XTRACKER`, `MCP-GITLAB`, `Chrome MCP`, `MCP-HUB`. |
+-| `cli.json`               | Локальные настройки терминального интерфейса; файл не хранится в репозитории и не заменяется патчами.                                                         |
+-| `plugins/`               | Локальные плагины OpenCode 2.                                                                                                                                 |
+-| `skills/`                | Общие скиллы агента.                                                                                                                                          |
+-| `scripts/task-report.py` | Скрипт отчёта по задаче.                                                                                                                                      |
++| Путь                          | Назначение                                                                                                                                                    |
++| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| `AGENTS.md`                   | Общие ограничения, поиск и условия загрузки инженерного скилла.                                                                                               |
++| `skills/engineering/SKILL.md` | Выбор решений, архитектура, форматирование, тесты, комментарии, требования при ревью и Git.                                                                   |
++| `opencode.jsonc`              | Модели, провайдеры (`copilot`, `openai`), разрешения и шесть MCP: `MCP-WIKI`, `MCP-KAITEN` (отключён), `MCP-XTRACKER`, `MCP-GITLAB`, `Chrome MCP`, `MCP-HUB`. |
++| `cli.json`                    | Локальные настройки терминального интерфейса; файл не хранится в репозитории и не заменяется патчами.                                                         |
++| `plugins/`                    | Локальные плагины OpenCode 2.                                                                                                                                 |
++| `skills/`                     | Общие скиллы агента.                                                                                                                                          |
+ 
+ ### Разрешения и политики
+ 
+@@ -186,7 +186,7 @@ opencode debug config
+ 
+ ### Источники требований при ревью
+ 
+-Секция «Requirements Sources» в `AGENTS.md` требует найти внешние требования до оценки соответствия задаче: явную задачу или документ, иначе — источник из описания, заголовка и ветки MR или локального диапазона. Агент использует доступные read-only MCP XTracker/Wiki/GitLab, проверяет связь задачи с ревизией и читает критерии приёмки. Неоднозначность требует уточнения; недоступность источника фиксируется как пробел покрытия, а не ошибка кода. Техническое ревью без внешнего ТЗ возможно по явной договорённости.
++Секция «Requirements Sources» в скилле `engineering` требует найти внешние требования до оценки соответствия задаче: явную задачу или документ, иначе — источник из описания, заголовка и ветки MR или локального диапазона. Агент использует доступные read-only MCP XTracker/Wiki/GitLab, проверяет связь задачи с ревизией и читает критерии приёмки. Неоднозначность требует уточнения; недоступность источника фиксируется как пробел покрытия, а не ошибка кода. Техническое ревью без внешнего ТЗ возможно по явной договорённости.
+ 
+ ### Плагины
+ 
+@@ -201,7 +201,7 @@ opencode debug config
+ 
+ ### Скиллы
+ 
+-- `task-summary-log` — по явной команде («создай лог», «обнови лог») создаёт или обновляет английский лог в `./promptLogs/` целевого проекта. Один файл на задачу: `FBDC-123456_<short-name>.md`, без ключа — `<YYYY-MM-DD>_<short-name>.md`. Ключ XTracker необязателен; существующий лог, в том числе со старым именем, обновляется без дублирования.
++- `engineering` — перед проектированием технического решения, изменением кода или конфигурации, ревью и Git-операциями за пределами локального чтения. Для простых вопросов о репозитории не нужен. Согласованные формулировки на русском — в [пояснении правил](agents.README.md).
+ - `git-regression-rollback` — временно откатывает недавние коммиты с сохранением изменений в stash, только после явного разрешения пользователя.
+ - `code-patterns-skill-generator` — исследует соглашения проекта, показывает черновик для подтверждения и создаёт или обновляет `.opencode/skills/<name>/SKILL.md`. Вызов: «Загрузи скил code-patterns-skill-generator и создай скил: <тема>».
+ 
+diff --git a/agents.README.md b/agents.README.md
+index fa40f46..5aee9e3 100644
+--- a/agents.README.md
++++ b/agents.README.md
+@@ -1,63 +1,88 @@
+ # Правила Common: пояснение AGENTS.md
+ 
+-Памятка для людей о том, что задаёт общий `AGENTS.md`. Это пояснение, а не ещё один файл инструкций для модели.
++Это документация для людей, а не второй набор инструкций модели. OpenCode не подхватывает его автоматически: файл не подключён через `instructions` или `{file:...}`. Он не скрыт от файловых инструментов и может быть прочитан по запросу.
+ 
+-## Как это работает
++## Что загружается
+ 
+-OpenCode автоматически загружает `AGENTS.md` как общие правила поведения агента.
+-Он описывает подход к работе, но сам не выполняет команды и не создаёт новых агентов.
+-Проектные и личные инструкции дополняют эти правила.
++`AGENTS.md` содержит общие ограничения, правила поиска и условия загрузки скилла. Перед проектированием технического решения, изменением кода или конфигурации, ревью кода и Git-операциями за пределами локального чтения агент загружает `engineering`.
+ 
+-Этот `agents.README.md` не подключён через `instructions` или `{file:...}` и не лежит в каталогах ролей, команд или скиллов. OpenCode не подхватывает его автоматически как инструкции. Имя отличается от `AGENTS.md` не только регистром, но и суффиксом — это важно для macOS.
++Простой вопрос о репозитории, поиск файла или объяснение без этих действий не требуют скилла. Если его актуальные инструкции уже есть в контексте, повторная загрузка не нужна. Загруженный скилл остаётся в контексте разговора — последующий простой вопрос не выгружает его автоматически.
+ 
+-При этом обычный README не скрыт от файловых инструментов: агент сможет прочитать его, если ему явно поручить или он откроет файл при исследовании репозитория.
++Правила — инструкции поведения, не техническая песочница. Доступ к инструментам отдельно регулируется разрешениями и policies. Выполнение правил конкретной моделью требует проверки, а не следует из одного факта регистрации скилла.
+ 
+-## Основные правила
++## Общие ограничения
+ 
+-- **Выбор решений** (`Engineering Choices`). Сначала штатные возможности, поддерживаемые API и принятые в проекте подходы. Собственные обходы нужны только при конкретном ограничении; существенное усложнение согласуется с пользователем.
++- Не включайте секреты и лишние персональные данные в ответы, отчёты и передаваемые файлы.
++- Не обходите ограничения задачи через другие инструменты или субагентов.
+ 
+-### Архитектурные принципы (Architecture Principles)
++## Поиск и чтение
+ 
+-- **Простота:** минимальное решение текущей задачи, без абстракций и слоёв «на будущее».
+-- **Ответственность:** связанное поведение держать вместе, независимые задачи не смешивать.
+-- **Зависимости:** делать их явными, избегать циклов, скрытого общего состояния и неочевидных связей.
+-- **Контракты:** понятные интерфейсы, сохранение инвариантов и предсказуемая обработка ошибок.
+-- **Тестируемость:** по возможности отделять основную логику от ввода-вывода и внешних эффектов, без обязательных дополнительных слоёв.
+-- **Обобщения:** объединять одно и то же знание или правило, а не просто похожий код.
+-- **Масштаб изменений:** учитывать существующую архитектуру; локальная задача не разрешает перепроектирование. SOLID, FSD, конкретные папки и размер модулей не навязываются.
++- Если исследование повторяется без новых данных или сужения области поиска, измените подход: проверьте конкретную гипотезу либо сузьте источник и запрос. Используйте уже полученные результаты вместо повторного извлечения одного и того же материала.
++- Не помещайте большие исходные файлы и логи в разговор. Когда инструмент сохраняет большой результат как артефакт, извлекайте из него только относящиеся к задаче сведения. Ограничивайте поиск относящимися к задаче каталогами, расширяя его при необходимости.
++- Учитывайте обрезанный вывод и неполные результаты поиска: они не доказывают отсутствия искомого. Проверяйте существенные для вывода пробелы, а если это невозможно — явно указывайте ограничения.
++- Перед существенным выводом прочитайте относящуюся к задаче часть источника, включая итог обсуждения, важные обновления и оговорки. Проверяйте ссылки, которые могут изменить вывод, не ограничиваясь заголовком или кратким пересказом.
++- Проверяйте применимость сведений к используемой версии и окружению. Предложение или влитое изменение ещё не означает, что возможность доступна и поддерживается в целевой конфигурации.
++- Используйте инструменты для механического извлечения, подсчёта и преобразования без дополнительного вызова модели. Делегируйте только тогда, когда отдельный анализ обоснован и делегирование разрешено, выбирая подходящую доступную роль. Задайте дочернему агенту область источников, вопрос и ожидаемые подтверждающие данные; не дублируйте его работу.
+ 
+-### Поиск, изменения и проверки
++Дополнительный раздел Common `Tool Output Selection` требует выбирать краткое представление без потери нужных данных. Точный код, значения конфигурации, идентификаторы, ошибки и условия записи проверяются по источнику, а не пересказу.
+ 
+-- **Поиск и чтение** (`Source Exploration`). Для поиска используются `glob` и `grep`; выбор shell-утилит — личное правило Common не задаёт. Агент читает нужные фрагменты, учитывает обрезанный вывод и проверяет источник до существенного вывода, включая комментарии, итог обсуждения и применимость к версии.
+-- **Вывод инструментов** (`Tool Output Selection`). Краткое представление удобно для навигации, но точные значения, код и ошибки проверяются по исходным данным.
+-- **Рабочие файлы** (`Working Files and Artifacts`). Полезные результаты сохраняются в подходящем месте; секреты не попадают в отчёты. Удалять можно только известные временные файлы текущей задачи, не чужую работу.
+-- **Форматирование и комментарии** (`Formatting`, `Code Comments`). Используется форматтер проекта только для изменённых файлов. Комментарии объясняют неочевидные причины и ограничения; посторонний cleanup не выполняется.
+-- **Проверки и ресурсы** (`Verification and Resources`). Ревью или просьба о коммите сами по себе не разрешают сборку. Прямой запрос «собери проект» или «проверь, что сборка проходит» уже разрешает соответствующую сборку, без повторного согласования. Уточнение нужно только при существенной неоднозначности команды или объёма либо выходе за разрешённые границы. Дорогие проверки без такого разрешения согласуются отдельно; небольшие локальные тесты и статические проверки допустимы без него. В отчёте разделяются выполненные, невыполненные проверки, моки и реальная интеграция.
+-- **Следующие действия** (`User Actions`). Если действие остаётся пользователю, агент даёт короткий упорядоченный план.
++## Выбор решений
+ 
+-## Требования при ревью
++Эти и следующие инженерные правила находятся в `skills/engineering/SKILL.md`.
++
++- Сначала рассмотрите возможности, уже доступные в проекте и используемых инструментах. Выбирайте решение, которое удовлетворяет требованиям задачи и проще в реализации и сопровождении. Небольшой собственный код допустим; готовое решение само по себе не оправдывает дополнительные зависимости и слои.
++- Для интеграций используйте документированные публичные API. Если нужны внутренние или недокументированные механизмы, объясните причину и риски совместимости и сопровождения.
++- Следуйте соглашениям проекта и рекомендациям разработчиков используемых инструментов для применяемой версии. Не копируйте заведомо неудачные подходы лишь потому, что они уже используются в проекте.
++- Если решение существенно усложняет дальнейшее сопровождение, объясните последствия и согласуйте его с пользователем до реализации. Не выдумывайте возможности API и не выдавайте обходные решения за официально поддерживаемые.
++- Не удаляйте принятые исправления без проверки, что они больше не нужны.
++
++## Архитектурные принципы
++
++- Предпочитайте самое простое проектное решение, которое удовлетворяет текущим требованиям. Не добавляйте предположительные абстракции, слои или зависимости для гипотетических будущих потребностей.
++- Задавайте модулям чёткие обязанности: держите тесно связанное поведение вместе и сводите к минимуму связанность между независимыми аспектами.
++- Делайте зависимости явными. Избегайте циклов зависимостей, скрытого общего изменяемого состояния и неявной координации между модулями.
++- Определяйте чёткие интерфейсы и контракты, сохраняйте их инварианты и обрабатывайте сбои предсказуемо, а не скрывайте их.
++- Сохраняйте возможность независимо тестировать основную логику; отделяйте внешний ввод-вывод и побочные эффекты там, где это полезно, не навязывая дополнительные слои вокруг каждой небольшой операции.
++- Используйте общий код, когда он представляет одно и то же знание или правило. Не объединяйте несвязанное поведение лишь потому, что его реализация выглядит похожей.
++- Следуйте принятой в проекте архитектуре. Ограничивайте изменения тем, что необходимо для выполнения задачи. Если для решения требуется изменить архитектуру за пределами запроса пользователя, объясните причину и согласуйте расширение задачи до внесения изменений. Эти общие принципы сами по себе не задают конкретную методологию, структуру каталогов или размер модулей; требования проекта, в том числе из проектного AGENTS.md, нужно соблюдать.
++
++## Форматирование
+ 
+-`Requirements Sources` требует проверять соответствие кода внешним требованиям, а не только предполагаемому замыслу автора.
++- Используйте форматтер проекта с предусмотренными конфигурацией и версией. Запускайте его проектной командой только для изменённых файлов. Не заменяйте запуск форматтера ручным переформатированием кода моделью.
++- Если форматтер для данного типа файлов не предусмотрен, сохраняйте существующее оформление и не выбирайте произвольную замену. Исправления линтера отделяйте от форматирования.
++- Не предупреждайте об отсутствии форматтера или линтера, который не предусмотрен проектом. Отсутствие глобальной команды само по себе не означает, что инструмент недоступен: учитывайте проектный способ запуска.
++- Если предусмотренная проверка осталась невыполненной или неуспешной, сообщите об этом один раз в итогах. Если проблема блокирует дальнейшую работу или требует решения пользователя — сообщите сразу.
+ 
+-Агент сначала использует указанную задачу или документ. Если их нет — ищет источник по выбранному MR или локальному диапазону через доступные read-only MCP XTracker, Wiki и GitLab. Проверяет связь задачи с ревизией, читает критерии приёмки и контракты; отдельная Wiki-страница нужна не всегда.
++## Проверки и ресурсы
++
++- Для нового и изменённого поведения добавляйте или обновляйте автоматические тесты. Выполняйте необходимые проверки затронутой части проекта без отдельного разрешения, в том числе сборку, если она нужна. Существенно затратные проверки и выход за рамки задачи согласовывайте, если пользователь ещё не разрешил их.
++- Для проверок используйте команды проекта, указанные в его AGENTS.md, документации или конфигурации инструментов.
++- Не планируйте и не перечисляйте проверки, несущественные для задачи. В итогах указывайте реально выполненные проверки и существенные непроверенные аспекты. Не выдавайте частичную проверку за полную.
++- Определяйте ожидаемое поведение на основе согласованных требований, документированных контрактов, заведомо корректных примеров или обоснованных инвариантов, а не исключительно на основе вывода текущей реализации.
++- Проверяйте саму реализацию, а не её копию в тесте. Моки допустимы для зависимостей, но тест с моками не подтверждает работу реальной интеграции.
++- Не ослабляйте проверки и не меняйте ожидаемые результаты лишь ради того, чтобы тесты проходили. Обосновывайте изменённые ожидания изменившимися требованиями или подтверждением того, что прежнее ожидание было неверным.
++
++## Комментарии в коде
++
++- Избегайте комментариев, которые лишь повторяют соседний код. Добавляйте комментарии, когда они поясняют неочевидный замысел, инварианты, компромиссы, внешние ограничения или подводные камни.
++- Сохраняйте точность комментариев, затронутых вашими изменениями. Обновляйте или удаляйте пояснения, ставшие устаревшими из-за этих изменений; сохраняйте не относящиеся к ним содержательные комментарии.
++
++## Требования при ревью
+ 
+-Если источник неоднозначен, агент уточняет его. Недоступное ТЗ — пробел покрытия, а не доказанная ошибка кода. Техническое ревью без внешнего ТЗ возможно по явной договорённости для этой задачи. Эти правила сами по себе не запускают отдельного reviewer.
++Раздел `Requirements Sources` теперь находится в инженерном скилле, а не в постоянно загружаемом файле.
+ 
+-## Работа с Git
++До оценки соответствия кода задаче агент устанавливает внешние требования: использует предоставленную задачу или документ, иначе ищет источник по выбранному MR или локальному диапазону через доступные read-only MCP XTracker/Wiki/GitLab. Проверяет связь с ревизией, читает критерии приёмки и контракты. Отдельная Wiki-страница нужна только при наличии дополнительных требований.
+ 
+-`Git Workflow` запрещает агенту сетевые операции Git: синхронизацию выполняет пользователь.
+-Коммит создаётся только по отдельной явной просьбе, с ручным подтверждением (`Ask`, не `Always`).
++Если источник неоднозначен, агент уточняет его. Недоступное ТЗ — пробел покрытия, не доказанная ошибка кода. Техническое ревью без внешнего ТЗ возможно по явной договорённости. Эти правила не запускают отдельного reviewer и не добавляют личные команды.
+ 
+-Перед новой веткой или коммитом агент смотрит личную Git history и следует найденному стилю. Если номера задачи нет, спрашивает его, а не придумывает. Личный префикс Samov задаётся отдельно, не общими правилами.
++## Git
+ 
+-## Лог задачи
++`Git Workflow` тоже находится в инженерном скилле. Локальные `status`, `diff` и чтение истории сами по себе его загрузки не требуют.
+ 
+-`Task Log` работает только по явной просьбе «создай лог» или «обнови лог».
+-Агент загружает `task-summary-log` и пишет один краткий английский лог в `./promptLogs/` целевого проекта.
+-Ключ XTracker необязателен; дата берётся в UTC, секреты в лог не записываются.
++Коммит — только по отдельной явной просьбе. `git commit` остаётся на `Ask`, не `Always`. Перед созданием ветки или коммитом агент смотрит личную Git history и следует её стилю; при отсутствии номера задачи спрашивает его. Сетевые операции Git выполняет пользователь. Личные соглашения не являются частью Common.
+ 
+-## Где проходят границы
++## Действия пользователя
+ 
+-`AGENTS.md` — инструкции модели, не техническая песочница. Ограничения инструментов, провайдеров и Git дополнительно задаются в `opencode.jsonc` и плагинах. Личные роли и команды находятся в `opencode-local`, общая база от них не зависит.
++Если после работы агента пользователю нужно что-то сделать, агент указывает конкретные действия в нужном порядке и ожидаемый результат.
+ 
+-Полный источник правил — [AGENTS.md](AGENTS.md); установка и настройки — [README.md](README.md).
++Исходники правил: [AGENTS.md](AGENTS.md) и [engineering](skills/engineering/SKILL.md). Установка — [README.md](README.md).
+diff --git a/scripts/task-report.py b/scripts/task-report.py
+deleted file mode 100644
+index 3685e55..0000000
+--- a/scripts/task-report.py
++++ /dev/null
+@@ -1,290 +0,0 @@
+-"""Read-only OpenCode task accounting. No source text or prompts in reports."""
+-
+-import argparse
+-from collections import Counter
+-import hashlib
+-import json
+-import os
+-from pathlib import Path
+-import sqlite3
+-
+-
+-def default_paths():
+-    data = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share"))
+-    state = Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state"))
+-    return data / "opencode/opencode.db", state / "opencode/task-usage"
+-
+-
+-def connect(path):
+-    db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+-    db.row_factory = sqlite3.Row
+-    db.execute("BEGIN")  # Consistent snapshot, including WAL, without copying a live DB.
+-    return db
+-
+-
+-def recent_sessions(db, limit):
+-    tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+-    sources = []
+-    if "session_v2" in tables:
+-        sources.append("SELECT id,parent_id,version,time_updated FROM session_v2")
+-    if "session" in tables:
+-        sources.append("SELECT id,parent_id,version,time_updated FROM session" + (
+-            " WHERE id NOT IN (SELECT id FROM session_v2)" if "session_v2" in tables else ""))
+-    if not sources:
+-        raise ValueError("No supported V1/V2 session storage")
+-    return [dict(row) for row in db.execute(
+-        " UNION ALL ".join(sources) + " ORDER BY time_updated DESC LIMIT ?", (limit,))]
+-
+-
+-def load_messages(db, session, v2=False):
+-    if v2:
+-        result = []
+-        for row in db.execute(
+-                "SELECT id,type,time_created,data FROM session_message WHERE session_id=? ORDER BY seq", (session,)):
+-            info = json.loads(row["data"])
+-            kind = row["type"]
+-            model = info.get("model") or {}
+-            info.update(role="assistant" if kind == "compaction" else kind,
+-                        providerID=model.get("providerID", "?"), modelID=model.get("id", "?"),
+-                        variant=model.get("variant"))
+-            parts = list(info.get("content", [])) if kind == "assistant" else []
+-            for part in parts:
+-                if part.get("type") == "tool":
+-                    part["tool"] = part.get("name", "?")
+-                    state = part.get("state") or {}
+-                    content = state.get("content", [])
+-                    if content and all(item.get("type") == "text" for item in content):
+-                        state["output"] = "\n".join(item.get("text", "") for item in content)
+-            if kind == "compaction":
+-                info.update(agent="compaction", summary=True, completed=info.get("status") != "running")
+-                parts.append({"type": "compaction"})
+-            if info.get("retry"):
+-                parts.append({"type": "retry"})
+-            info["_parts"] = parts
+-            result.append((row["id"], row["time_created"], info))
+-        return result
+-    return [(r["id"], r["time_created"], json.loads(r["data"])) for r in db.execute(
+-        "SELECT id,time_created,data FROM message WHERE session_id=? ORDER BY time_created,id", (session,))]
+-
+-
+-def report(db, session, usage_dir, turn=None):
+-    tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+-    v2 = "session_v2" in tables and db.execute("SELECT 1 FROM session_v2 WHERE id=?", (session,)).fetchone() is not None
+-    table = "session_v2" if v2 else "session"
+-    if table not in tables:
+-        raise ValueError("Session not found in supported V1/V2 storage")
+-    sessions = {r["id"]: dict(r) for r in db.execute(f"SELECT id,parent_id,time_created FROM {table}")}
+-    if session not in sessions:
+-        raise ValueError("Session not found")
+-    root = load_messages(db, session, v2)
+-    if not root:
+-        raise ValueError("No messages in the supported message/part schema; empty session or unsupported storage version")
+-    start, end = 0, float("inf")
+-    turn_id = None
+-    if turn:
+-        users = [(mid, ts) for mid, ts, m in root if m.get("role") == "user"]
+-        if not users:
+-            raise ValueError("No user messages in session")
+-        turn_id = users[-1][0] if turn == "last" else turn
+-        matches = [i for i, (mid, _) in enumerate(users) if mid == turn_id]
+-        if not matches:
+-            raise ValueError("User message not found; use --turn last or a user message ID")
+-        index = matches[0]
+-        start = users[index][1]
+-        if index + 1 < len(users):
+-            end = users[index + 1][1]
+-
+-    warnings = []
+-    ledger = []
+-    for path in sorted(Path(usage_dir).glob("*.json")):
+-        try:
+-            row = json.loads(path.read_text())
+-            if row.get("version") != 1 or not isinstance(row.get("messages"), list):
+-                raise ValueError("Unknown ledger format")
+-            ledger.append(row)
+-        except (OSError, ValueError, AttributeError):
+-            warnings.append("Unreadable/unsupported usage record; child accounting may be incomplete")
+-
+-    selected = {session}
+-    records = {}
+-    # Follow normal subagent lineage and explicit RLM accounting links.
+-    while True:
+-        before = len(selected)
+-        for sid, row in sessions.items():
+-            if row["parent_id"] in selected and (not turn or start <= row["time_created"] < end):
+-                selected.add(sid)
+-        for row in ledger:
+-            if row.get("parentSessionID") in selected and (not turn or start <= row["started"] < end):
+-                selected.add(row["childSessionID"])
+-                records[row["childSessionID"]] = row
+-        if len(selected) == before:
+-            break
+-
+-    totals = Counter()
+-    by_model = {}
+-    by_route = {}
+-    tools = {}
+-    seen_outputs = set()
+-    message_ids = set()
+-    missing_usage = inflight = compactions = retry_parts = failed_messages = summary_messages = 0
+-    root_totals = Counter()
+-    missing_cost = 0
+-
+-    def account(info, sid, mid, steps=()):
+-        nonlocal missing_usage, inflight, missing_cost, failed_messages, summary_messages
+-        key = (sid, mid)
+-        if key in message_ids:
+-            return
+-        message_ids.add(key)
+-        failed_messages += bool(info.get("error"))
+-        summary_messages += bool(info.get("summary"))
+-        if not (info.get("time", {}).get("completed") or info.get("completed")):
+-            inflight += 1
+-        # A retried message can contain multiple finished steps. Its tokens field
+-        # is overwritten, while step-finish parts retain the individual counters.
+-        samples = list(steps) or [info]
+-        counts = Counter(assistant_messages=1)
+-        for sample in samples:
+-            token = sample.get("tokens")
+-            if not isinstance(token, dict):
+-                missing_usage += 1
+-                continue
+-            cache = token.get("cache") or {}
+-            counts.update({
+-                "input": token.get("input", 0), "cache_read": cache.get("read", 0),
+-                "cache_write": cache.get("write", 0), "output": token.get("output", 0),
+-                "reasoning": token.get("reasoning", 0), "recorded_steps": 1,
+-            })
+-        if not counts.get("recorded_steps"):
+-            return
+-        # Message cost is accumulated by OpenCode; never add both representations.
+-        counts["cost_reported"] = info.get("cost") or 0
+-        if info.get("cost") is None:
+-            missing_cost += 1
+-        totals.update(counts)
+-        if sid == session:
+-            root_totals.update(counts)
+-        model = f'{info.get("providerID", "?")}/{info.get("modelID", "?")}'
+-        by_model.setdefault(model, Counter()).update(counts)
+-        route = f'{info.get("agent", info.get("mode", "?"))}|{model}|{info.get("variant") or "default/unknown"}'
+-        by_route.setdefault(route, Counter()).update(counts)
+-
+-    for sid in sorted(selected):
+-        messages = load_messages(db, sid, v2) if sid in sessions else []
+-        eligible = {mid: m for mid, ts, m in messages if start <= ts < end}
+-        parts = [(mid, part) for mid, info in eligible.items() for part in info.get("_parts", [])] if v2 else [(row["message_id"], json.loads(row["data"])) for row in db.execute(
+-            "SELECT message_id,data FROM part WHERE session_id=? ORDER BY time_created,id", (sid,)
+-        ) if row["message_id"] in eligible] if sid in sessions else []
+-        steps = {}
+-        for mid, part in parts:
+-            if part.get("type") == "step-finish":
+-                steps.setdefault(mid, []).append(part)
+-        for mid, info in eligible.items():
+-            if info.get("role") == "assistant":
+-                account(info, sid, mid, steps.get(mid, ()))
+-        # Archived counters are a fallback; never count a retained child twice.
+-        for info in records.get(sid, {}).get("messages", []):
+-            account(info, sid, info["id"])
+-        if sid not in sessions:
+-            continue
+-        for mid, part in parts:
+-            kind = part.get("type")
+-            if kind == "compaction":
+-                compactions += 1
+-            if kind == "retry":
+-                retry_parts += 1
+-            if kind in ("text", "reasoning") and eligible[mid].get("role") == "assistant":
+-                totals[f"assistant_{kind}_chars"] += len(part.get("text", ""))
+-            if kind != "tool":
+-                continue
+-            name = part.get("tool", "?")
+-            stat = tools.setdefault(name, Counter())
+-            state = part.get("state") or {}
+-            stat["calls"] += 1
+-            stat["errors"] += state.get("status") == "error"
+-            output = state.get("output")
+-            if isinstance(output, str):
+-                size = len(output)
+-                stat["stored_output_chars"] += size
+-                digest = (name, hashlib.sha256(output.encode()).digest())
+-                if output and digest in seen_outputs:
+-                    stat["exact_repeat_chars"] += size
+-                seen_outputs.add(digest)
+-            else:
+-                stat["no_string_output"] += 1
+-
+-    subqueries = tools.get("rlm_subquery", {}).get("calls", 0)
+-    unaccounted = max(0, subqueries - len(records))
+-    if unaccounted:
+-        warnings.append(f"{unaccounted} RLM calls without linked usage records; totals are incomplete")
+-    if missing_usage or inflight:
+-        warnings.append(f"Usage missing for {missing_usage} messages; {inflight} unfinished messages")
+-    if turn and len(selected) > 1:
+-        warnings.append("Child attribution for --turn uses start timestamps; use a fresh session per benchmark task")
+-    if compactions:
+-        warnings.append("Compaction detected: stored character counts are not a replay of actual model inputs")
+-    warnings.append("Title and some failed/retried requests have no stored usage; full task accounting requires provider/trace reconciliation")
+-    warnings.append("Stored variants are labels, not proof of resolved reasoning effort; retry parts do not cover all transport retries")
+-    warnings.append("Reported cost may be zero/unpriced (e.g. subscription); not an invoice")
+-    warnings.append("Deleted/unlinked historical sessions and out-of-band model calls cannot be reconstructed")
+-    return {
+-        "version": 2, "storage": "v2" if v2 else "v1", "session": session, "turn": turn_id,
+-        "sessions": sorted(selected), "archived_children": len(records),
+-        "totals": dict(totals), "root_tokens": dict(root_totals),
+-        "by_model": {k: dict(v) for k, v in by_model.items()},
+-        "by_route": {k: dict(v) for k, v in by_route.items()},
+-        "processed_input_tokens": sum(totals[k] for k in ("input", "cache_read", "cache_write")),
+-        "processed_total_tokens": sum(totals[k] for k in ("input", "cache_read", "cache_write", "output", "reasoning")),
+-        "tools": {k: dict(v) for k, v in tools.items()},
+-        "unaccounted_rlm_calls": unaccounted, "missing_usage_messages": missing_usage,
+-        "unfinished_messages": inflight, "missing_cost_messages": missing_cost,
+-        "compactions": compactions, "summary_messages": summary_messages,
+-        "retry_parts": retry_parts, "failed_messages": failed_messages,
+-        "full_task_usage_complete": False, "warnings": warnings,
+-    }
+-
+-
+-def main():
+-    default_db, default_usage = default_paths()
+-    parser = argparse.ArgumentParser(description=__doc__)
+-    parser.add_argument("--db", type=Path, default=default_db)
+-    parser.add_argument("--usage-dir", type=Path, default=default_usage)
+-    group = parser.add_mutually_exclusive_group(required=True)
+-    group.add_argument("--session")
+-    group.add_argument("--recent", type=int, metavar="N")
+-    parser.add_argument("--turn", help="User message ID or last; defaults to the whole session")
+-    parser.add_argument("--json", action="store_true")
+-    args = parser.parse_args()
+-    try:
+-        with connect(args.db) as db:
+-            if args.recent is not None:
+-                if args.recent < 1 or args.turn:
+-                    raise ValueError("--recent requires N > 0 and cannot be used with --turn")
+-                result = recent_sessions(db, args.recent)
+-            else:
+-                result = report(db, args.session, args.usage_dir, args.turn)
+-    except (OSError, sqlite3.Error, ValueError, KeyError, TypeError) as error:
+-        parser.exit(1, f"Report unavailable: {error}\n")
+-    if args.json or args.recent is not None:
+-        print(json.dumps(result, indent=2))
+-        return
+-    print(f'Session: {result["session"]}; turn: {result["turn"] or "all"}; sessions: {len(result["sessions"])}')
+-    print(f'Processed input (input + cache read + cache write): {result["processed_input_tokens"]:,}')
+-    print(f'Processed total (including output + reasoning): {result["processed_total_tokens"]:,}')
+-    for key, value in result["totals"].items():
+-        print(f"  {key}: {value:,}")
+-    print("Routes (agent|model|stored variant): processed input / output + reasoning")
+-    for route, counts in sorted(result["by_route"].items()):
+-        processed = sum(counts.get(k, 0) for k in ("input", "cache_read", "cache_write"))
+-        print(f'  {route}: {processed:,} / {counts.get("output", 0) + counts.get("reasoning", 0):,}')
+-    print(f'Compaction requests: {result["compactions"]}; summaries: {result["summary_messages"]}; '
+-          f'retry parts: {result["retry_parts"]}; failed messages: {result["failed_messages"]}')
+-    print("Tools: calls / errors / stored output chars / exact repeat chars")
+-    for name, stat in sorted(result["tools"].items()):
+-        print(f'  {name}: {stat["calls"]} / {stat.get("errors", 0)} / {stat.get("stored_output_chars", 0)} / {stat.get("exact_repeat_chars", 0)}')
+-    for warning in result["warnings"]:
+-        print(f"NOTE: {warning}")
+-
+-
+-if __name__ == "__main__":
+-    main()
+diff --git a/skills/task-summary-log/SKILL.md b/skills/task-summary-log/SKILL.md
+deleted file mode 100644
+index ddd291d..0000000
+--- a/skills/task-summary-log/SKILL.md
++++ /dev/null
+@@ -1,49 +0,0 @@
+----
+-name: task-summary-log
+-description: Task summary log, `./promptLogs/`, XTracker task, "создай лог", "обнови лог", summary of key changes and decisions. Use only when the user explicitly asks to create or update a task log; it writes one short summary file per task in `./promptLogs/` of the project being worked on.
+----
+-
+-# Task Summary Log
+-
+-Use this workflow ONLY when the user explicitly asks to create or update a task log («создай лог», «обнови лог»). NEVER create or update a log on your own initiative.
+-
+-ALWAYS write generated log prose in English: headings, items, and the task title, even when the user writes in Russian. Preserve supplied artifacts such as file paths, code names, commands and error messages verbatim; do not translate them unless explicitly requested.
+-
+-1. Find the project the log is for: the project the session works in. Use `./promptLogs/` in ITS root. NEVER write the log into another project or into this config repository.
+-2. Ask for the XTracker task key if it is not in the request or context. The key is optional: if the user declines or has none, continue without it. Use the confirmed full key, such as `FBDC-123456`, not bare digits. NEVER guess it, reuse it from Git history or take it from a branch name without confirmation.
+-3. Look for an existing log in `./promptLogs/`: by full key `<task-key>_*.md` and by a matching short name. Also check relevant older logs with numeric filenames or previous tracker keys. Matching digits alone do not prove that two tracker tasks are the same; if identity is unclear, ASK before writing. Do not create a duplicate merely because the identifier format changed.
+-4. Log exists → tell the user, read it, and update it in place. Preserve its filename unless the user explicitly requests a rename. DO NOT create a second file for the same task.
+-5. No log → create `<task-key>_<short-name>.md`, or `YYYY-MM-DD_<short-name>.md` without a key. Short name in latin kebab-case: `FBDC-123456_add-api-endpoint.md`, `2026-10-13_add-api-endpoint.md`. Create `./promptLogs/` if missing.
+-6. Get the date with `date -u +%Y-%m-%d`. NEVER guess it.
+-7. Fill the template below in English. Before saving, check generated prose for unintended non-English text; preserve supplied artifacts.
+-8. Write only key nodes: what changed and why. One line per item. DO NOT list every command, file read, or prompt.
+-9. On update, merge: rewrite outdated items, remove resolved questions, keep one item per change. DO NOT append a history of sessions.
+-10. Keep the whole log under ~40 lines. Too long → merge minor items into one.
+-11. Build the summary from the current session. DO NOT run Git commands to collect changes unless the user allows it.
+-
+-```markdown
+-# <task-key or "No ID">: <task title>
+-
+-Updated: <YYYY-MM-DD>
+-Status: <In progress | Done | Paused>
+-
+-## Goal
+-
+-<1–2 sentences: what the task must achieve>
+-
+-## Changes
+-
+-- `<file or area>` — <what changed> — <why>
+-
+-## Decisions
+-
+-- <decision> — <why; rejected alternative, if it matters>
+-
+-## Next
+-
+-- <open question or next step; "none" if empty>
+-```
+-
+-Example item in `Changes`: `src/api/user.ts` — added `GET /users/:id` endpoint — needed by the profile card.
+-
+-NEVER write secrets into the log: tokens, passwords, keys, credentials → `[hidden]`; logs are committed to Git. NEVER mix several tasks in one file. Creating or updating a log does not authorize a Git commit.
+diff --git a/skills/engineering/SKILL.md b/skills/engineering/SKILL.md
+new file mode 100644
+index 0000000..e794a03
+--- /dev/null
++++ b/skills/engineering/SKILL.md
+@@ -0,0 +1,136 @@
++---
++name: Engineering
++description: Use before proposing a technical design, changing code or configuration, reviewing code, or performing Git operations beyond local read-only inspection. Not for simple repository questions or file lookups.
++---
++
++# Engineering
++
++## Engineering Choices
++
++- First consider capabilities already available in the project and its tools.
++  Choose a solution that meets the task requirements and is simpler to implement
++  and maintain. Small amounts of custom code are acceptable; a ready-made solution
++  does not by itself justify additional dependencies or layers.
++- For integrations, use documented public APIs. If internal or undocumented
++  mechanisms are needed, explain why and the compatibility and maintenance risks.
++- Follow project conventions and the tool developers' recommendations for the
++  version in use. Do not copy known-bad approaches merely because the project
++  already uses them.
++- If a solution substantially increases ongoing maintenance complexity, explain
++  the consequences and obtain the user's agreement before implementing it. Do not
++  invent API capabilities or present workarounds as officially supported.
++- Do not remove accepted fixes without checking that they are no longer needed.
++
++## Architecture Principles
++
++- Prefer the simplest design that meets current requirements. Do not add speculative
++  abstractions, layers or dependencies for hypothetical future needs.
++- Give modules clear responsibilities: keep closely related behavior together and
++  minimize coupling between independent concerns.
++- Make dependencies explicit. Avoid dependency cycles, hidden shared mutable state
++  and implicit cross-module coordination.
++- Define clear interfaces and contracts, preserve their invariants, and handle
++  failures predictably rather than hiding them.
++- Keep core logic independently testable; separate external I/O and side effects
++  where useful, without forcing extra layers around every small operation.
++- Share code when it represents the same knowledge or rule. Do not merge unrelated
++  behavior merely because its implementation looks similar.
++- Follow the project's established architecture. Limit changes to what the task
++  requires. If solving it requires architectural changes beyond the user's request,
++  explain why and agree on the expanded scope before making changes. These general
++  principles do not prescribe a methodology, directory structure or module size;
++  follow project requirements, including its AGENTS.md.
++
++## Formatting
++
++- Use the project's formatter with its configured settings and version. Run it
++  through the project's command and only on changed files. Do not replace a
++  formatter run with model-generated reformatting.
++- If no formatter is specified for a file type, preserve the existing layout
++  rather than choosing an arbitrary replacement. Keep lint fixes separate from
++  formatting.
++- Do not warn about a formatter or linter that the project does not specify.
++  A missing global command does not establish that a tool is unavailable: use
++  the project's invocation method.
++- Report an outstanding failed or unrun required check once in the final result.
++  If it blocks progress or requires a user decision, report it immediately.
++
++## Verification and Resources
++
++- Add or update automated tests for new and changed behavior. Run necessary checks
++  for the affected part of the project without separate approval, including a
++  build if needed. Agree on substantially costly checks or work beyond the task
++  if the user has not already authorized them.
++- Use the project's check commands specified in its AGENTS.md, documentation or
++  tool configuration.
++- Do not plan or list checks immaterial to the task. In the final result, identify
++  checks actually performed and material unverified aspects. Do not present
++  partial verification as complete.
++- Define expected behavior using agreed requirements, documented contracts,
++  known-good examples, or justified invariants—not solely the current
++  implementation's output.
++- Test the implementation itself, not a copy of it in the test. Mocks are
++  acceptable for dependencies, but a test using mocks does not establish that
++  the real integration works.
++- Do not weaken checks or change expected results merely to make tests pass.
++  Justify changed expectations through changed requirements or evidence that
++  the previous expectation was incorrect.
++
++## Code Comments
++
++- Avoid comments that merely restate nearby code. Add comments when they clarify
++  non-obvious intent, invariants, trade-offs, external constraints or pitfalls.
++- Keep comments affected by your changes accurate. Update or remove explanations
++  made stale by those changes; preserve unrelated meaningful comments.
++
++## Requirements Sources
++
++- For code review under this corporate policy, establish the external task
++  requirements/specification (TZ) before assessing task conformance. This rule
++  comes from this shared engineering policy, not from the existence of an MR or a work-like
++  hostname/branch. Use a supplied task/document first; otherwise discover it from
++  the selected MR's description, title and source branch, or from the selected
++  local branch/range when that is the review target. Never substitute the current
++  checkout's task for an unrelated MR.
++- Use XTracker for current corporate tasks. Use available, permitted read-only
++  issue-tracker/Wiki MCP tools to read the task and its linked requirements.
++  The configuration may expose `MCP-XTRACKER`, `MCP-WIKI` and `MCP-GITLAB`;
++  discover actual tools and respect
++  disabled/unavailable servers rather than guessing methods or enabling them.
++  A task's own substantive acceptance criteria may be the requirements; a separate
++  Wiki page is not mandatory when no additional specification is referenced.
++- Verify the source's task relationship and relevant product/platform/release and
++  revision from links, metadata and contents. A number in a branch, matching
++  digits with another prefix or a similar document title is a lead, not proof.
++  Read applicable acceptance criteria and API/UI contracts, not just search previews.
++- If direct discovery does not identify an unambiguous applicable source, ask for
++  the task/link or the specific ambiguity before claiming task conformance.
++  If a source is evident and accessible, use it without asking the user to repeat
++  it. An access failure is not proof that no TZ exists. Do not silently substitute
++  code-inferred intent for required external requirements.
++- A task without external requirements or an explicitly technical-only review is
++  possible: use an explicit user agreement for this task, record its scope and
++  alternate requirements basis, and do not ask again while it still applies.
++  Missing required sources mean incomplete requirements coverage, not a code bug
++  or permission to claim task conformance. Keep source IDs/revisions/sections and
++  agreed clarifications with the assessment; check material requirements even
++  when code looks technically sound.
++
++## Git Workflow
++
++These corporate rules take precedence over general Git workflow defaults.
++
++- Create Git commits ONLY after a separate explicit user request to commit the
++  current task changes. Review, completion and checkpoint requests do not authorize
++  a commit. Without that request, leave changes uncommitted and report their state.
++- Keep `git commit` permission at Ask; do not request or save Always approval for it.
++- ALWAYS match my personal branch and commit style.
++- Before creating a branch or commit, discover it via this command:
++  `git log --author="$(git config user.name)" --oneline --branches --remotes -n 15`
++- FOLLOW ONLY these patterns, UNLESS explicitly told to work on someone else's branch or style.
++- ALWAYS ASK for the task/ticket number if missing in the context, BEFORE creating a branch/commit.
++- The ticket identifier must come ONLY from the user's discovered git history or from
++  what the user explicitly provides. Otherwise, ASK.
++- NEVER ATTEMPT remote Git operations, including `git push`, `git pull`, and `git fetch`.
++  All network syncs must be done by me manually, including operations requiring authentication.
++- IF remote sync is critical AND I haven't mentioned updating it (e.g. "synced"), ALWAYS ASK me to sync.

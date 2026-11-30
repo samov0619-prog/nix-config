@@ -1,0 +1,64 @@
+diff --git a/AGENTS-personal.md b/AGENTS-personal.md
+--- a/AGENTS-personal.md
++++ b/AGENTS-personal.md
+@@ -78,6 +78,12 @@
+   involvement or replaces agreed review and acceptance. Autonomous execution
+   should preserve opportunities for meaningful engineering participation.
+ 
++## Personal Git Workflow
++
++- Before Git operations beyond local read-only inspection, read
++  `~/.config/opencode-local/git-workflow.md`. Reuse current instructions already
++  in context. Git operations alone do not require loading `engineering`.
++
+ ## Files for Handoff
+ 
+ - Save finished files intended for handoff in `~/Downloads/`, unless the user
+@@ -87,13 +93,6 @@
+ # Personal Rules
+ 
+ These personal rules take precedence over shared rules where they conflict.
+-
+-## Personal Git Workflow
+-
+-- Before Git operations beyond local read-only inspection, read
+-  `~/.config/opencode-local/git-workflow.md` after loading `engineering`.
+-  Reuse current instructions already in context. These personal Git rules take
+-  precedence over the shared workflow.
+ 
+ ## Review Workflows
+ 
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -58,7 +58,7 @@
+ ## Структура
+ 
+ - `AGENTS-personal.md` — личные правила и предпочтение `~/Downloads/` для готовых файлов на передачу.
+-- `git-workflow.md` — читается перед Git-операциями за пределами локального чтения, после загрузки `engineering`. Новые ветки и коммиты используют подтверждённый ключ `FBDC-<number>`, остальной формат берётся из Git history.
++- `git-workflow.md` — читается перед Git-операциями за пределами локального чтения; сам Git не требует загрузки `engineering`. Содержит личные правила согласования Git-действий и создания коммитов. Новые ветки и коммиты используют подтверждённый ключ `FBDC-<number>`, остальной формат берётся из Git history. Текстовый запрет сетевых операций не дублируется: техническая защита остаётся в общей базе.
+ - `agents/` — `review` и `research`, без закреплённой модели; наследуют модель родителя.
+ - `commands/` — тексты пяти команд.
+ - `review-analysis.md`, `review-system.md` — общая методика и read-only правила reviewer.
+diff --git a/git-workflow.md b/git-workflow.md
+--- a/git-workflow.md
++++ b/git-workflow.md
+@@ -11,10 +11,11 @@
+   wrappers or combined options to bypass approval. Inspection and comparisons do
+   not need mutation approval.
+ - Before creating a branch or commit, ALWAYS inspect the user's style with `git log --author="$(git config user.name)" --oneline --branches --remotes -n 15` and follow it.
+-- NEVER run Git operations against a remote, including `git push`, `git pull`, and `git fetch`. The user performs all remote operations, including those that require authentication. Ask the user to sync when remote state is required.
+ 
+ ## Corporate Task Convention
+ 
++- Follow only the discovered personal branch and commit patterns, unless explicitly
++  told to work on someone else's branch or style.
+ - For Samov's new task branches and commits, use the confirmed current XTracker
+   task key `FBDC-<number>` wherever the discovered style places the task key.
+   Inspect personal Git history as required, but use it only for the remaining
+@@ -24,4 +25,4 @@
+   Do not reuse a task key from history, invent a number or infer a tracker migration
+   from matching digits. An explicitly selected existing branch or another person's
+   style is not permission to rename it or rewrite history. This convention grants
+-  no approval to create branches, commit or perform remote Git operations.
++  no approval to create branches or commit.

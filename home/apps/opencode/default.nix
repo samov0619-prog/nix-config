@@ -136,6 +136,7 @@ in
     "opencode/opencode.json".target = "opencode/opencode.jsonc";
     # Personal rules/commands/policies are registered only by the adjacent JSONC.
     "opencode/AGENTS.md".text = (import ./config/instructions.nix).homeBase;
+    "opencode/skills/engineering/SKILL.md".text = (import ./config/instructions.nix).homeEngineering;
     "opencode/plugins/model-routing" = {
       source = modelRoutingPlugin;
       # Preserve the existing managed leaf paths during upgrades. Each link
@@ -144,12 +145,11 @@ in
     };
     # New directory paths allow HM to clean the old managed leaf links without
     # colliding with their existing parent directories during upgrade.
-    "opencode/plugins/git-offline-v2".source = serverPlugin "git-offline" ./plugins/git-offline.ts;
     "opencode/plugins/permission-stats-v2".source =
       serverPlugin "permission-stats" ./plugins/permission-stats.ts;
     "opencode/plugins/model-calls-v2" = {
       # Optional routing/effort/retry diagnostics. Set true to record future calls;
-      # task-report works without it, and disabling does not delete old journals.
+      # Disabling does not delete old journals.
       enable = false;
       source = serverPlugin "model-calls" ./plugins/model-calls.ts;
     };
@@ -170,11 +170,6 @@ in
   };
 
   home.packages = [
-    (pkgs.writeShellApplication {
-      name = "opencode-task-report";
-      runtimeInputs = [ pkgs.python3 ];
-      text = ''exec python3 ${./scripts/task-report.py} "$@"'';
-    })
     (pkgs.writeShellApplication {
       name = "opencode-skill-stats";
       runtimeInputs = [ pkgs.python3 ];

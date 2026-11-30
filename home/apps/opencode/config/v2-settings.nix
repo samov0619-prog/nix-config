@@ -218,7 +218,6 @@ in
         "shell:git * remote show * -n*"
       ];
   # Apart from approval-sensitive Git mutations, retain the native V2 baseline.
-  # The shell hook disables Git transports and lazy fetch, independently of remembered Always.
   providers.openai.models = {
     "gpt-6.1-sol" = reasoning [
       "high"

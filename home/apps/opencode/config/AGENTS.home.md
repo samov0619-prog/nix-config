@@ -29,7 +29,3 @@
   build/test directories instead of relocating them.
 - Do not use `~/.opencode` as general scratch space. Use `~/.opencode/plan` only
   for explicitly requested plans/handoffs, subject to the active mode's rules.
-
-## Home Git Convention
-
-- ONLY ask for a task or ticket number when that history establishes it as the user's convention.

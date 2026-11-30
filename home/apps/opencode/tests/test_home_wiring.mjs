@@ -27,6 +27,13 @@ test("HM installs one explicit personal JSONC on Linux/Darwin, respecting custom
       "/home/fixture/custom-config",
     ]) {
       const actual = homeWiring(true, linux, configHome);
+      assert.ok(actual.names.includes("opencode/plugins/permission-stats-v2"));
+      assert.equal(
+        actual.names.some((name) =>
+          name.startsWith("opencode-local/plugins/permission-stats"),
+        ),
+        false,
+      );
       const personal = JSON.parse(actual.personalFiles["opencode.jsonc"].text);
       assert.equal(
         actual.env.OPENCODE_CONFIG,
@@ -89,7 +96,10 @@ test("home base retains every provider/safety/compaction field without personal 
   for (const name of Object.keys(agents)) {
     assert.equal(personal.agents[name].model, agents[name].model);
   }
-  assert.ok(actual.names.includes("opencode/plugins/git-offline-v2"));
+  assert.equal(
+    actual.names.some((name) => name.includes("git-offline")),
+    false,
+  );
 });
 
 test("disabling notes removes their configuration and leaves review/commands/safety intact", () => {
@@ -98,7 +108,10 @@ test("disabling notes removes their configuration and leaves review/commands/saf
   assert.equal("plugins" in personal || "permissions" in personal, false);
   assert.ok(personal.agents.review && personal.agents.research);
   assert.equal(Object.keys(personal.commands).length, 5);
-  assert.ok(actual.names.includes("opencode/plugins/git-offline-v2"));
+  assert.equal(
+    actual.names.some((name) => name.includes("git-offline")),
+    false,
+  );
   assert.ok(
     personal.agents.plan.permissions.some(
       (rule) => rule.action === "edit" && rule.effect === "deny",

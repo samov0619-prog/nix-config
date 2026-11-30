@@ -1,0 +1,105 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -1,6 +1,6 @@
+ # Личное дополнение Samov
+ 
+-`opencode-local/` добавляет личные правила, роли и команды к общей конфигурации из соседнего `opencode/`. Модели, MCP и Git-защита остаются в общей базе.
++`opencode-local/` добавляет личные правила, роли, команды и учёт решений по разрешениям к общей конфигурации из соседнего `opencode/`. Модели, MCP и Git-защита остаются в общей базе.
+ 
+ ## Подключение
+ 
+@@ -63,10 +63,24 @@
+ - `commands/` — тексты пяти команд.
+ - `review-analysis.md`, `review-system.md` — общая методика и read-only правила reviewer.
+ - `skills/discussion-map/` — ручной `@discussion-map`, без автоматического вызова.
++- `plugins/permission-stats/index.ts` — личный серверный плагин учёта решений по разрешениям.
+ - `update-2026-11-16/` — исторические материалы, не инструкция новой установки.
++
++## Учёт разрешений
++
++`opencode.jsonc` явно подключает `"plugins": ["./plugins/permission-stats"]`.
++Путь считается от личного JSONC, в том числе при нестандартном `XDG_CONFIG_HOME`.
++Не нужно копировать плагин в Common: иначе можно получить повторную подписку.
++
++Плагин `local.permission-stats` дописывает прежний
++`$XDG_STATE_HOME/opencode/permission-history.jsonl` (по умолчанию
++`~/.local/state/opencode/permission-history.jsonl`). ID, формат записей и путь
++журнала не меняются. Старые журналы не переносите и не удаляйте.
++Это учёт запрошенных решений, а не всех автоматически разрешённых вызовов.
++Плагин не меняет разрешения или policies.
+ 
+ ## Проверка resolve
+ 
+-Из рабочего проекта выполните `opencode debug config`: должен присутствовать личный JSONC, в нём — `agents`, пять `commands`, `instructions` и `skills`. Здесь же проверяются `subagent: false`, отсутствие command model/agent overrides и раскрытые `{file:...}`.
++Из рабочего проекта выполните `opencode debug config`: должен присутствовать личный JSONC, в нём — `agents`, пять `commands`, `instructions`, `skills` и `plugins`. Здесь же проверяются `subagent: false`, отсутствие command model/agent overrides и раскрытые `{file:...}`.
+ 
+ Фактическую регистрацию можно посмотреть через `opencode api command.list --param directory="$PWD"` и `opencode api agent.list --param directory="$PWD"`. `command.list` показывает имена и описания, не все настройки исполнения. Не публикуйте диагностический вывод без проверки на секреты.
+diff --git a/opencode.jsonc b/opencode.jsonc
+--- a/opencode.jsonc
++++ b/opencode.jsonc
+@@ -76,6 +76,9 @@
+   "instructions": [
+     "~/.config/opencode-local/AGENTS-personal.md"
+   ],
++  "plugins": [
++    "./plugins/permission-stats"
++  ],
+   "skills": [
+     "~/.config/opencode-local/skills"
+   ]
+diff --git a/plugins/permission-stats/index.ts b/plugins/permission-stats/index.ts
+new file mode 100644
+--- /dev/null
++++ b/plugins/permission-stats/index.ts
+@@ -0,0 +1,50 @@
++import { appendFile, mkdir } from "node:fs/promises";
++import { join } from "node:path";
++import { Plugin } from "@opencode/plugin";
++
++type PermissionRequest = {
++	id: string;
++	action: string;
++	resources: string[];
++	sessionID: string;
++};
++
++const stateHome =
++	process.env.XDG_STATE_HOME ?? join(process.env.HOME ?? ".", ".local", "state");
++const historyPath = join(stateHome, "opencode", "permission-history.jsonl");
++export default Plugin.define({
++	id: "local.permission-stats",
++	setup(context) {
++		const requests = new Map<string, PermissionRequest>();
++		const abort = new AbortController();
++		const consume = async () => {
++			for await (const event of context.event.subscribe({ signal: abort.signal })) {
++				if (event.type === "permission.asked") {
++					requests.set(event.data.id, event.data);
++					continue;
++				}
++				if (event.type !== "permission.replied") continue;
++				const request = requests.get(event.data.requestID);
++				if (!request) continue;
++				requests.delete(event.data.requestID);
++				try {
++					await mkdir(join(stateHome, "opencode"), { recursive: true });
++					await appendFile(historyPath, JSON.stringify({
++						time: new Date().toISOString(),
++						permission: request.action,
++						patterns: request.resources,
++						response: event.data.reply,
++						sessionID: request.sessionID,
++						requestID: request.id,
++					}) + "\n", { mode: 0o600 });
++				} catch (error) {
++					console.warn("permission-stats: append failed", String(error));
++				}
++			}
++		};
++		void consume().catch((error) => {
++			if (!abort.signal.aborted) console.warn("permission-stats: subscription failed", String(error));
++		});
++		return () => { abort.abort(); requests.clear(); };
++	},
++});

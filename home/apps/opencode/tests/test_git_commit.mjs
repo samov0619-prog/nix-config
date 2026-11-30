@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { instructions } from "./instructions.mjs";
 
 const settings = JSON.parse(
   execFileSync("nix", [
@@ -210,15 +210,19 @@ test("inspection words in mutation operands never override approval", () => {
 });
 
 test("instruction consent and Always restrictions cover protected mutations", () => {
-  const rules = readFileSync(
-    new URL("../config/AGENTS.md", import.meta.url),
-    "utf8",
-  );
-  assert.match(rules, /ONLY after a separate explicit user request to commit/);
-  assert.match(rules, /checkpoint requests do not authorize/);
-  assert.match(rules, /explicit approval before rewriting history/);
-  assert.match(rules, /do not request or save Always/);
-  assert.match(rules, /explicit subcommands and separate flags/);
+  for (const rules of [
+    instructions.homePersonalGit,
+    instructions.corporatePersonalGit,
+  ]) {
+    assert.match(
+      rules,
+      /ONLY after a separate explicit user request to commit/,
+    );
+    assert.match(rules, /checkpoint requests do not authorize/);
+    assert.match(rules, /explicit approval before rewriting history/);
+    assert.match(rules, /do not request or save Always/);
+    assert.match(rules, /explicit subcommands and separate flags/);
+  }
 });
 
 test("no permission rule widens external access or removes agent restrictions", () => {

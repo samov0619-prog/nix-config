@@ -111,6 +111,18 @@ test("home preserves all existing role models, prompts and denials without overr
   assert.match(files["AGENTS-personal.md"].text, /## Goals and Approach/);
   assert.match(
     files["AGENTS-personal.md"].text,
+    /opencode-local\/git-workflow\.md/,
+  );
+  assert.match(
+    files["git-workflow.md"].text,
+    /ONLY ask for a task or ticket number when that history establishes/,
+  );
+  assert.doesNotMatch(
+    files["git-workflow.md"].text,
+    /FBDC-|git push|git pull|git fetch/,
+  );
+  assert.match(
+    files["AGENTS-personal.md"].text,
     /opencode-local\/commands\/delegated-review-chrome\.md/,
   );
   assert.doesNotMatch(
@@ -145,16 +157,28 @@ test("corporate roles inherit models and retain read-only policies without home 
     fileText(files["agents/review.md"]),
     /opencode-local\/review-analysis\.md/,
   );
-  assert.match(files["AGENTS-personal.md"].text, /FBDC-<number>/);
+  assert.match(
+    files["AGENTS-personal.md"].text,
+    /opencode-local\/git-workflow\.md/,
+  );
+  assert.match(files["git-workflow.md"].text, /FBDC-<number>/);
+  assert.doesNotMatch(files["AGENTS-personal.md"].text, /FBDC-<number>/);
   assert.doesNotMatch(
     files["AGENTS-personal.md"].text,
     /NSH_FLAKE|\bnsh\b|nix-config|\/tmp\/opencode|~\/\.opencode|Existing team command\/agent symlinks/,
   );
   assert.equal(
-    Object.keys(files).some(
-      (path) => path.startsWith("plugins/") || path.includes("todo"),
-    ),
+    Object.keys(files).some((path) => path.includes("todo")),
     false,
+  );
+  assert.deepEqual(settings.plugins, ["./plugins/permission-stats"]);
+  assert.deepEqual(
+    Object.keys(files).filter((path) => path.startsWith("plugins/")),
+    ["plugins/permission-stats/index.ts"],
+  );
+  assert.equal(
+    fileText(files["plugins/permission-stats/index.ts"]),
+    read("../plugins/permission-stats.ts"),
   );
 });
 
