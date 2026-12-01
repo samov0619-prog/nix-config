@@ -22,13 +22,14 @@ let
       ) c.users.users.samov.extraGroups);
     daemonDoesNotHaveInputGroup = !(builtins.elem "input" s.SupplementaryGroups);
     noRootCapabilities = s.CapabilityBoundingSet == "" && s.NoNewPrivileges;
-    onlyLeftModifiers =
+    altSuperModifiers =
       rules.modmap == [
         {
-          name = "Lenovo left modifiers only";
+          name = "Lenovo Alt/Super modifiers";
           remap = {
             Alt_L = "Super_L";
             Super_L = "Alt_L";
+            Alt_R = "Super_R";
           };
         }
       ];

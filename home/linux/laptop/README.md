@@ -1,9 +1,10 @@
 # Lenovo Home Manager hotkeys
 
-Left Alt/Super and Command-editing changes, permission separation, agreed
+Left Alt/Super swap, right Alt → Super and Command-editing changes, permission separation, agreed
 limitations and acceptance/recovery are documented in
 [`command-keys/README.md`](command-keys/README.md). The user reports successful
-ordinary use after application; the full hardware/UI matrix is not verified.
+ordinary use after the earlier application; the right-Alt follow-up and full
+hardware/UI matrix are not verified.
 
 The F-key follow-up adds Super+F invoking native Ctrl+F in the
 GUI allowlist, and the unused floating/tiled focus bindings are removed without
@@ -40,9 +41,13 @@ Only the Lenovo leaf changes these bindings:
 | Fn+F11 | F11 | Toggle theme, without Super |
 
 The old F3 todo and Super+F11 theme bindings are removed on Lenovo only. F1–F6
-hardware actions remain unchanged. F7 and Super+P pseudotile are unchanged: the
-earlier wev capture suggests a firmware Super+P combination, not a confirmed raw
-capture or an approved display-mode action. Calculator, moon/sleep and camera
+hardware actions remain unchanged. Super+P now opens the password menu
+(`tofi-passmenu`); Super+Shift+P toggles pseudotile, in both EN/RU layouts.
+Super+R still opens the application menu. F1 help reflects this Lenovo-only swap;
+Acer/desktop keep their bindings. Apply HM, reload Hyprland and check both chords
+in EN/RU; no NixOS rebuild is needed. The earlier F7 wev capture suggests a firmware
+Super+P combination, so it may now open the password menu; this is not a confirmed
+raw capture or an approved display-mode action. Calculator, moon/sleep and camera
 have no new bindings. The user confirms camera, screen sharing and video calls
 work; this is user acceptance, not independent UI observation.
 

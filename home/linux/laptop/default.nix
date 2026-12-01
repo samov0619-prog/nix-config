@@ -68,6 +68,8 @@ in
     Fn+F11             toggle light/dark theme
     Super+Shift+LMB    resize floating window / tiled split
     Super+Ctrl+T       current Dwindle split 50/50 (not whole layout)
+    Super+P            password menu (tofi-passmenu)
+    Super+Shift+P      toggle pseudotile
     Super+Shift+R      Handy: start / stop dictation
     Super+Shift+T      Handy: cancel recording / recognition
   '';

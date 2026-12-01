@@ -1,9 +1,8 @@
 """Exercise actual btintel_pcie PM/D-state functions with contract stubs.
 
 Input: unpatched Linux source directory containing drivers/bluetooth/btintel_pcie.*.
-Default: reproduce the baseline defects, apply both backports with zero fuzz,
-then require fixed behavior. --check-upstream requires fixed behavior WITHOUT
-applying patches, for explicit update/removal review. No kernel build or devices.
+Require fixed behavior WITHOUT applying patches. --check-upstream remains an
+explicit alias for update/removal review. No kernel build or devices.
 """
 
 import argparse
@@ -15,7 +14,6 @@ import tempfile
 
 
 HERE = Path(__file__).resolve().parent
-PATCHES = ("btintel-pcie-refresh-dstate.patch", "btintel-pcie-pm-flow.patch")
 
 
 def function(source, name):
@@ -29,7 +27,7 @@ def function(source, name):
     return match.group()
 
 
-def exercise(source, header, root, name, fixed):
+def exercise(source, header, root, name):
     table = re.search(
         r"static const struct dev_pm_ops btintel_pcie_pm_ops = \{.*?\n\};",
         source,
@@ -41,7 +39,7 @@ def exercise(source, header, root, name, fixed):
     d3 = re.search(r"^#define BTINTEL_PCIE_CSR_BOOT_STAGE_D3_STATE_READY[^\n]+", header, re.M)
     if table is None or states is None or d3 is None:
         raise RuntimeError("Upstream PM table/state definitions changed; review the harness")
-    if fixed and "pm_sx_event" in header:
+    if "pm_sx_event" in header:
         raise RuntimeError("Obsolete saved PM event remains; review upstream before removal")
     callbacks = [
         "btintel_pcie_suspend_late",
@@ -49,13 +47,20 @@ def exercise(source, header, root, name, fixed):
         "btintel_pcie_hibernate",
         "btintel_pcie_freeze",
     ]
-    if fixed:
-        callbacks.append("btintel_pcie_resume_event")
+    callbacks.append("btintel_pcie_resume_event")
     callbacks.append("btintel_pcie_resume")
-    if fixed:
-        callbacks.extend(("btintel_pcie_restore", "btintel_pcie_thaw"))
+    callbacks.extend(("btintel_pcie_restore", "btintel_pcie_thaw"))
     harness = (HERE / "btintel-pm-test.c").read_text()
-    harness = harness.replace("/* UPSTREAM_STATE_DEFINITIONS */", states[0] + "\n" + d3[0])
+    dxstate = function(source, "btintel_pcie_set_dxstate")
+    rearm_rx = "btintel_pcie_start_rx(" in dxstate
+    definitions = states[0] + "\n" + d3[0] + f"\n#define HAVE_RX_REARM {int(rearm_rx)}"
+    if rearm_rx:
+        alive = re.search(r"enum \{\n\s*BTINTEL_PCIE_ROM,.*?\n\};", source, re.DOTALL)
+        flags = re.search(r"enum \{\n\s*BTINTEL_PCIE_CORE_HALTED,.*?\n\};", header, re.DOTALL)
+        if alive is None or flags is None:
+            raise RuntimeError("Upstream alive/mailbox definitions changed; review the harness")
+        definitions += "\n" + alive[0] + "\n" + flags[0]
+    harness = harness.replace("/* UPSTREAM_STATE_DEFINITIONS */", definitions)
     harness = harness.replace(
         "/* UPSTREAM_DSTATE_FUNCTIONS */",
         "\n\n".join(
@@ -81,7 +86,6 @@ def exercise(source, header, root, name, fixed):
             "-Wall",
             "-Wextra",
             "-Werror",
-            f"-DEXPECT_FIXED={int(fixed)}",
             str(c_file),
             "-o",
             str(binary),
@@ -105,28 +109,7 @@ def main():
     }
     with tempfile.TemporaryDirectory(prefix="btintel-pm-", dir="/tmp/opencode") as d:
         root = Path(d)
-        if args.check_upstream:
-            exercise(*originals.values(), root, "upstream-without-patches", True)
-            return
-        exercise(*originals.values(), root, "baseline", False)
-        target = root / relative
-        target.mkdir(parents=True)
-        for name, text in originals.items():
-            (target / name).write_text(text)
-        for patch in PATCHES:
-            subprocess.run(
-                ["patch", "--batch", "--forward", "--fuzz=0", "-p1", "-i", str(HERE.parent / patch)],
-                cwd=root,
-                check=True,
-                timeout=5,
-            )
-        exercise(
-            (target / "btintel_pcie.c").read_text(),
-            (target / "btintel_pcie.h").read_text(),
-            root,
-            "patched",
-            True,
-        )
+        exercise(*originals.values(), root, "upstream-without-patches")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,8 @@
 # Backports and temporary fixes
 
 The machine-readable inventory is [registry.json](registry.json). It covers
-**20 registered patch files**, their inline companions and temporary package selections.
+**18 registered patch files**, their inline companions, temporary package selections
+and retained upstream regression contracts.
 It distinguishes upstream backports, an unmerged proposed backport, local bug
 fixes, packaging compatibility, customizations and test-only instrumentation.
 
@@ -10,7 +11,7 @@ fixes, packaging compatibility, customizations and test-only instrumentation.
 | IDs                                                  | Type / scope                                                           | Removal evidence                                                                                             |
 | ---------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `slurp-cursor-shape`                                 | Upstream cursor-shape binding/cleanup backport, Linux HM GUI profiles  | Unpatched registry callback and cleanup/request contracts, then native crosshair/cancel/Swappy acceptance    |
-| `btintel-pm`                                         | Two upstream kernel PM backports, Lenovo                               | Unpatched actual-function/table contracts, then real Bluetooth/Hibernate                                     |
+| `btintel-pm`                                         | Local PM patches removed on Linux 7.3.6; retained Lenovo source contracts | Keep unpatched actual-function/table regressions; real Bluetooth/Hibernate acceptance remains separate       |
 | `pipewire-x11`                                       | Upstream X11 cleanup backport, Lenovo                                  | Unpatched four-case callback contract, then shutdown/audio                                                   |
 | `nvidia-init-root`                                   | **Unmerged** NVIDIA PR #1512, Lenovo open module only                  | Unpatched config-open/probe contracts and conftests, then idle/offload/resume                                |
 | `filemanager-localhost`, `filemanager-wrappers`      | Local URI bug fix; Nix wrapper compatibility                           | Unpatched URI/quoting regressions and launcher acceptance                                                    |

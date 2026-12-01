@@ -9,10 +9,11 @@ in
   throttle_ms = 0;
   modmap = [
     {
-      name = "Lenovo left modifiers only";
+      name = "Lenovo Alt/Super modifiers";
       remap = {
         Alt_L = "Super_L";
         Super_L = "Alt_L";
+        Alt_R = "Super_R";
       };
     }
   ];

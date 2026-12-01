@@ -1,4 +1,60 @@
-# Lenovo Intel PCIe Bluetooth: PM backports
+# Lenovo Intel PCIe Bluetooth: PM fixes and retained contracts
+
+## Current status: Linux 7.3.6
+
+On 2 December 2026 the user's NixOS build failed while applying the stale
+`btintel-pcie-refresh-dstate` backport. The exact cached Nix source archive
+`linux-7.3.6.tar.xz` already contains both fixes: hardware refresh before D-state
+validation and separate thaw/restore callbacks with S0ix/S3/S4 routing.
+`set_dxstate` also gained W1C interrupt acknowledgement, serialized RX rearming
+and mailbox handshake completion.
+
+The original harness failed to compile because its stubs predated those adjacent
+changes; that failure was not treated as proof of missing fixes. The updated
+harness executes the actual unpatched D-state functions, PM callbacks/table and
+state/flag enums. It retains the twelve fixed PM/D-state cases and adds RX rearm,
+RX error propagation, mailbox completion and delivered-but-incomplete IRQ checks.
+Lock stubs assert balanced use, but do not simulate IRQ concurrency.
+
+The combined unpatched PM/D-state contract passes on the selected 7.3.6 source. The two local patch
+files, their `boot.kernelPatches` entries and `BTINTEL PM CLEANUP` warning are
+removed. The registry retains `btintel-pm` with explicit source-file selection so
+future cached-source checks still run without local patches. No kernel input,
+NVIDIA, firmware, Mesa, BlueZ selection or power policy is changed.
+
+No kernel/system build, activation or hardware test was run by the agent.
+After reviewing, retry
+`sudo nixos-rebuild switch --flake /home/samov/nix-config#laptop`; reboot to load
+the new kernel, keeping a known-good generation available. Check a Bluetooth
+device before/after one deliberate Hibernate cycle, including actual sound/input
+and reconnection. These runtime checks remain pending; passing source contracts
+does not establish that the previously observed reprobe/GP1 messages disappear.
+No Home Manager activation is needed for this kernel fix.
+
+For future updates, run the retained source test with `--check-upstream` and the
+selected declaration check shown below. The default source-test invocation now
+also checks upstream directly; it never applies patches.
+
+Selected Nix declarations pass for 7.3.6: no local Bluetooth patches or cleanup
+warning, original package patches/source retained, and matching NVIDIA headers/
+compiler and BlueZ selection preserved. Five scratch negative controls compile
+but fail behavioral assertions when cache refresh, thaw routing, D3cold routing,
+true-restore FLR or RX error propagation is deliberately broken.
+The common checker's 27 synthetic tests pass, and a direct `btintel-pm` registry
+probe extracts the cached archive and passes the source contract. Its full CLI
+is blocked before probing by thirteen unrelated unregistered Mac OpenCode update
+patches; those files/exclusions were not changed here.
+
+Only the Bluetooth module/harness file fingerprints were renewed and deleted
+patch fingerprints removed. The shared `nixpkgs-kernel` fingerprint is not
+acknowledged, since its NVIDIA consumer has not been reviewed in this task.
+Nixfmt and `git diff --check` pass. Ruff/Prettier are unavailable; no substitute
+formatters were used.
+
+## Historical preparation and acceptance
+
+The sections below preserve November's preparation and acceptance record.
+The current status above supersedes statements about still-active local patches.
 
 Prepared on 11 November 2026; **built and applied by the user; Hibernate/device acceptance pending**.
 This is separate from the already-applied BlueZ 5.87 userspace fix.
@@ -27,11 +83,11 @@ reset is not proof that every possible reprobe failure is fixed.
 Two upstream fixes are backported, only via Lenovo's `boot.kernelPatches`:
 
 1. [`12997a385f71`](https://github.com/torvalds/linux/commit/12997a385f7140c66f733128b76845fd906c270a),
-   [refresh-dstate patch](btintel-pcie-refresh-dstate.patch): refresh the boot-stage
+   former `btintel-pcie-refresh-dstate.patch`: refresh the boot-stage
    cache from hardware before the missed-interrupt fallback state check. This
    avoids a false `-EBUSY` when hardware reached the requested D-state.
 2. [`2926eb396711`](https://github.com/torvalds/linux/commit/2926eb396711f1f843a0aafee6778822f50e9021),
-   [PM-flow patch](btintel-pcie-pm-flow.patch): separate thaw's normal D0 transition
+   former `btintel-pcie-pm-flow.patch`: separate thaw's normal D0 transition
    from true restore's FLR/firmware recovery, distinguish S0ix from S3, and retain
    error reporting/recovery. True S4 recovery is **not disabled**.
 

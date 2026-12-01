@@ -1,5 +1,4 @@
 # Selected merged declarations only; no kernel/module/system build or IFD.
-# Use path: so newly created local patch files are included before Git staging.
 # nix eval --impure --offline --json --option allow-import-from-derivation false --file hosts/laptop/tests/test-bluetooth-pm.nix
 let
   flake = builtins.getFlake ("path:" + toString ../../..);
@@ -13,17 +12,11 @@ let
     "btintel-pcie-pm-flow"
   ];
   selected = lib.filter (p: builtins.elem p.name patches) cfg.boot.kernelPatches;
-  files = map (name: "${flake.outPath}/hosts/laptop/${name}.patch") patches;
   kernelFiles = map (p: toString (p.patch or p)) kernel.patches;
 in
-assert map (p: p.name) selected == patches;
-assert map (p: toString p.patch) selected == files;
-# NixOS inserts kernelPatches before the package's final randstruct patch.
-# Check both ordered subsequences, not an assumed end-of-list concatenation.
-assert lib.filter (p: builtins.elem p files) kernelFiles == files;
-assert
-  lib.filter (p: !(builtins.elem p files)) kernelFiles
-  == map (p: toString (p.patch or p)) upstreamKernel.patches;
+assert selected == [ ];
+assert lib.all (name: !(builtins.pathExists (../. + "/${name}.patch"))) patches;
+assert kernelFiles == map (p: toString (p.patch or p)) upstreamKernel.patches;
 assert kernel.version == upstreamKernel.version;
 assert !(lib.hasInfix "-rc" kernel.version);
 assert lib.versionAtLeast kernel.version
@@ -42,7 +35,7 @@ assert cfg.hardware.nvidia.open;
 assert cfg.hardware.nvidia.prime.offload.enable;
 assert cfg.hardware.bluetooth.package.outPath == upstream.bluez.outPath;
 assert cfg.services.blueman.enable;
-assert lib.any (lib.hasPrefix "BTINTEL PM CLEANUP:") cfg.warnings;
+assert !(lib.any (lib.hasPrefix "BTINTEL PM CLEANUP:") cfg.warnings);
 assert lib.all
   (
     name:
@@ -56,11 +49,11 @@ assert lib.all
   ];
 {
   inherit (kernel) version;
-  namedPatchesReachSelectedKernel = true;
+  obsoleteBluetoothBackportsAbsent = true;
   kernelSourceVersionAndExistingPatchesPreserved = true;
   matchingNvidiaAndBluezSelectionPreserved = true;
   nvidiaOpenUsesSelectedKernelAndCompiler = true;
   releasedKernelNotOlderThanExistingStableLatest = true;
   lenovoOnly = true;
-  updateRemovalReminderPresent = true;
+  obsoleteCleanupReminderAbsent = true;
 }

@@ -27,6 +27,7 @@ in
         Super+F11           toggle light/dark theme
         Super+F             focus floating window
         Super+Shift+F       focus tiled window
+        Super+P             toggle pseudotile
       '';
       description = "Host-specific shortcut lines displayed by hypr-controls.";
     };
@@ -86,7 +87,6 @@ in
           Super+M             fullscreen
           Super+G             toggle floating
           Super+T             toggle Dwindle split
-          Super+P             toggle pseudotile
           In Kitty: Super+, / Super+E / Super+N
                               new shell / Yazi / Neovim tab (home directory)
           Super+Shift+,       new Kitty OS window

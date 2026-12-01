@@ -33,6 +33,27 @@ assert !lib.hasInfix "focus tiled window" (helpPackage laptop).text;
 assert lib.hasInfix "native Ctrl+F action" (helpPackage laptop).text;
 assert !lib.hasInfix "focuswindow," bar;
 assert !lib.hasInfix "bind = $mainMod SHIFT, А," bar;
+assert lib.all (key: lib.hasInfix "bind = $mainMod, ${key}, exec, tofi-passmenu" bar) [
+  "P"
+  "З"
+];
+assert lib.all (key: lib.hasInfix "bind = $mainMod SHIFT, ${key}, pseudo," bar) [
+  "P"
+  "З"
+];
+assert lib.all
+  (
+    key:
+    !lib.hasInfix "bind = $mainMod SHIFT, ${key}, exec, tofi-passmenu" bar
+    && !lib.hasInfix "bind = $mainMod, ${key}, pseudo," bar
+  )
+  [
+    "P"
+    "З"
+  ];
+assert lib.hasInfix "Super+P            password menu (tofi-passmenu)" (helpPackage laptop).text;
+assert lib.hasInfix "Super+Shift+P      toggle pseudotile" (helpPackage laptop).text;
+assert !lib.hasInfix "Super+P             toggle pseudotile" (helpPackage laptop).text;
 assert lib.all
   (
     host:
@@ -41,6 +62,13 @@ assert lib.all
     && lib.hasInfix "Super+F11" (helpPackage configs.${host}).text
     && lib.hasInfix "Super+F             focus floating window" (helpPackage configs.${host}).text
     && lib.hasInfix "Super+Shift+F       focus tiled window" (helpPackage configs.${host}).text
+    && lib.hasInfix "Super+P             toggle pseudotile" (helpPackage configs.${host}).text
+    && lib.hasInfix "bind = $mainMod, P, pseudo," (
+      builtins.readFile configs.${host}.xdg.configFile."hypr/hyprland.conf".source
+    )
+    && lib.hasInfix "bind = $mainMod SHIFT, P, exec, tofi-passmenu" (
+      builtins.readFile configs.${host}.xdg.configFile."hypr/hyprland.conf".source
+    )
     && lib.hasInfix "bind = $mainMod, F, focuswindow, floating" (
       builtins.readFile configs.${host}.xdg.configFile."hypr/hyprland.conf".source
     )
@@ -62,5 +90,6 @@ assert lib.all
   nativeMouseResizeAndLocalSplitReset = true;
   otherHostsKeepTheirShortcuts = true;
   guiFindHelpWithoutWindowFocusBindings = true;
+  passwordMenuAndPseudotileRemappedInBothLayouts = true;
   declarationsOnlyNotLiveKeys = true;
 }

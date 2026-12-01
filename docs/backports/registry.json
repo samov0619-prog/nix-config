@@ -56,10 +56,15 @@
       "id": "btintel-pm",
       "kind": "upstream-backport",
       "inputs": ["nixpkgs-kernel"],
-      "watch": ["hosts/laptop/bluetooth.nix"],
-      "patches": [
-        "hosts/laptop/btintel-pcie-refresh-dstate.patch",
-        "hosts/laptop/btintel-pcie-pm-flow.patch"
+      "watch": [
+        "hosts/laptop/bluetooth.nix",
+        "hosts/laptop/tests/test_btintel_pm.py",
+        "hosts/laptop/tests/btintel-pm-test.c"
+      ],
+      "patches": [],
+      "sourceFiles": [
+        "drivers/bluetooth/btintel_pcie.c",
+        "drivers/bluetooth/btintel_pcie.h"
       ],
       "source": "kernel",
       "contract": [
@@ -68,7 +73,7 @@
         "--check-upstream"
       ],
       "upstream": ["12997a385f71", "2926eb396711"],
-      "removeWhen": "All unpatched-source PM/D-state contracts pass; retain harness and verify real Hibernate/Bluetooth separately.",
+      "removeWhen": "Local backports removed on Linux 7.3.6 after unpatched PM/D-state contracts passed; retain these upstream regression checks and verify real Hibernate/Bluetooth separately.",
       "details": "hosts/laptop/bluetooth-pm.md"
     },
     {

@@ -25,7 +25,8 @@ privilege separation, not a security audit or proof of vulnerability absence.
 
 Existing Steam uaccess to `/dev/uinput` is unchanged. This does not close that
 pre-existing injection capability. Stopping the bridge does not stop the daemon:
-the unconditional left Alt/Super swap remains in VTs and at login/lock screens.
+the unconditional left Alt/Super swap and right Alt → Super mapping remain in VTs
+and at login/lock screens.
 When context is missing, the GUI allowlist must not match. Stop the system daemon
 to restore the original keyboard, not just the bridge. Releasing all keys before
 stopping avoids stuck modifier state; replug/relogin may be needed after failure.
@@ -37,7 +38,8 @@ A stalled request can delay subsequent input. Latency has not been measured.
 
 ## Behavior
 
-- Physical left Alt becomes Super; physical left Windows becomes Alt. Right Alt,
+- Physical left Alt becomes left Super; physical left Windows becomes left Alt.
+  Physical right Alt (next to Space) becomes right Super, no longer AltGr.
   Ctrl, Caps, Fn and other keys have no remap entries. External keyboards are not
   selected. Firmware-generated modifier chords still need real-device acceptance.
 - C/V/X/A/F/Z/Shift+Z translate only for the explicit GUI allowlist in `rules.nix`.
@@ -134,7 +136,7 @@ After reviewing the agreed scope and diff:
    lenovo-xremap-bridge`. `id` must not acquire input/uinput; verify keyboard node
    ownership and that samov still cannot read it. Do not test by recording keys.
 4. In a disposable editor document, test all six chords in EN/RU, genuine Ctrl+C/Z,
-   both left modifiers, AltGr, Caps, Fn/F1–F12, brightness and window controls.
+   both left modifiers, right Alt as Super, Caps, Fn/F1–F12, brightness and window controls.
    Check ordinary fast typing/repeat and chords immediately after focus changes.
 5. Test Kitty terminal selection separately from Neovim Visual selection, Fish
    prompt selection and disposable Yazi file copy/move. Never test cut/delete on
@@ -149,6 +151,26 @@ After reviewing the agreed scope and diff:
 
 Documentation and tests require no Nix activation. The Neovim mappings are HM
 site-runtime data; no manual edit in `~/.config/nvim` is required.
+
+## Applying the right-Alt follow-up
+
+The right-Alt mapping is a new follow-up, not covered by the earlier user
+acceptance of the left-modifier swap. It uses the same built-in-keyboard selection
+and permissions; no package, group, bridge or external-keyboard changes are needed.
+
+1. Review the changes, release all modifiers, then run
+   `sudo nixos-rebuild switch --flake /home/samov/nix-config#laptop`.
+   The system remapper may restart during application. HM activation and a reboot
+   are not required for this mapping alone.
+2. Check `systemctl status lenovo-xremap`; expect it to be active.
+3. In EN and RU, use physical right Alt with P to open the password menu and
+   with Shift+P to toggle pseudotile (after applying that separate HM remap).
+   In a disposable Chrome document, check right Alt+A/C/V as Command shortcuts.
+   Confirm left Alt still acts as Super, left Windows as Alt, and an external
+   keyboard retains its previous right-Alt behavior.
+
+Declaration checks do not exercise physical events, simultaneous left/right
+Super holds, real GUI context or AltGr-dependent application behavior.
 
 ## Applying the F-key follow-up on an existing Lenovo installation
 

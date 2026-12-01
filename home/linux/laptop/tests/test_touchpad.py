@@ -123,7 +123,7 @@ class TouchpadTests(unittest.TestCase):
             "bind = , XF86Favorites, exec, agent-todo-open",
             "bind = , XF86TouchpadToggle, exec, lenovo-touchpad toggle",
             "bind = , PRINT, exec, hypr-screenshot-region",
-            "bind = $mainMod, P, pseudo,",
+            "bind = $mainMod SHIFT, P, pseudo,",
         ):
             self.assertIn(line, config.splitlines())
         for fragment in (", F3,", "$mainMod, F11,", "code:248", "XF86LinkPhone"):

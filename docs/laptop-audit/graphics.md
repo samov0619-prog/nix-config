@@ -829,3 +829,46 @@ use the shared `gp.sh` nvidia-smi polling helper every ten seconds. This is not 
 panel disappearance caused by the RTD3 patch. No Waybar source or live config was
 changed in this batch. A separate follow-up should design an indicator that does
 not wake the suspended NVIDIA device; do not simply restore the old polling path.
+
+### 2 December: refresh init-root backport for NVIDIA 620.73.04
+
+The user's next Lenovo NixOS build reached NVIDIA 620.73.04 on Linux 7.3.6
+but failed in `patchPhase`, not module compilation. The first `nv-pci.c` hunk
+still expected the old `<linux/clk.h>` / `<linux/device.h>` / `<linux/jiffies.h>`
+include context. The selected source now has the `NV_SEQ_READ_ITER_PRESENT`
+include block there. The other hunks applied with offsets, explaining the
+trailing successful-hunk line in the user's excerpt.
+
+Unlike the Bluetooth fixes already included in 7.3.6, this NVIDIA fix cannot be
+dropped: the exact selected source still opens `/sys/.../config` directly with
+`filp_open` and creates the extra probe kthread during registration without
+checking async-probe support. The baseline contract reproduces the nullfs/probe
+behavior on 620.73.04 in all eight compile variants.
+
+`nvidia-init-root.patch` now uses the current include context and exact hunk
+positions. A mechanical comparison against the original patch confirms that
+every added/removed source line is unchanged; this is a context refresh, not a
+new driver workaround or claim about the PR's current merge status. The refreshed
+SHA-256 is `1315f16c2bddb736e0b57e165d3d61c4b537081fa8131e08c598c17c44611359`.
+The original byte-identical-PR statement above describes the November artifact.
+
+Completed checks:
+
+- The refreshed patch applies to the selected source with zero fuzz and zero
+  offsets; all eight baseline and eight fixed function-contract variants pass.
+- Merged `test-nvidia-backport.nix` confirms only the open-module derivation is
+  overridden, existing patches are preserved, and kernel, userspace, sleep policy
+  and other hosts remain unchanged relative to the same current inputs.
+- `test-nvidia-runtime-pm.nix` preserves finegrained RTD3, native bind/unbind rules
+  and the absence of legacy suspend services or audio/USB removal workarounds.
+- `git diff --check` passes. Only the patch's file fingerprint was renewed;
+  shared input fingerprints were not blanket-acknowledged. The common inventory
+  CLI remains blocked by the unrelated unregistered Mac update patches recorded
+  in the Bluetooth audit.
+
+No module/system build, activation, reboot or GPU operation was run by the agent.
+Prettier is unavailable; Markdown layout is preserved. After review, retry
+`sudo nixos-rebuild switch --flake /home/samov/nix-config#laptop`, then reboot
+after a successful build/application. Check idle RTD3, one offload/return-to-idle
+cycle and Hibernate separately as above; the earlier 615.78.08 hardware acceptance
+does not establish 620.73.04/7.3.6 acceptance.
