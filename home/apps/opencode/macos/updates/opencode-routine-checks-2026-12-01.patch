@@ -1,0 +1,52 @@
+diff --git a/agents.README.md b/agents.README.md
+--- a/agents.README.md
++++ b/agents.README.md
+@@ -55,8 +55,10 @@
+ 
+ ## Проверки и ресурсы
+ 
+-- Для нового и изменённого поведения добавляйте или обновляйте автоматические тесты. Выполняйте необходимые проверки затронутой части проекта без отдельного разрешения, в том числе сборку, если она нужна. Существенно затратные проверки и выход за рамки задачи согласовывайте, если пользователь ещё не разрешил их.
+-- Для проверок используйте команды проекта, указанные в его AGENTS.md, документации или конфигурации инструментов.
++- Для нового и изменённого поведения добавляйте или обновляйте автоматические тесты. Выполняйте необходимые проверки затронутой части проекта: тесты, lint, проверку типов и сборку. Обычная сборка проекта, например `npm run build`, не требует отдельного запроса пользователя. Соблюдайте явные ограничения задачи/проекта и режимы только для чтения; это не разрешает deployment, установку или разрушительные действия.
++- Существенно затратные проверки и выход за рамки задачи согласовывайте, если они ещё не разрешены. Примеры — полная сборка ядра из исходников или широкая матрица сборок с длительной высокой нагрузкой. Оценивайте конкретную команду и окружение; одно лишь отсутствие замера времени не повод пропускать обычную проверку проекта или запрашивать разрешение на неё.
++- Ищите способы проверки в AGENTS.md проекта, документации, скриптах, установленных локальных инструментах и их конфигурации. Отсутствие отдельного скрипта, например `typecheck`, не доказывает отсутствие самой проверки. Используйте имеющиеся поддерживаемые инструменты; не устанавливайте и не скачивайте новый checker только ради этого пробела. Предпочитайте целевые проверки, покрывающие изменение, и запускайте сборку, когда она нужна; указывайте границы покрытия, не приравнивая частичную проверку к полной.
++- Перед запуском незнакомой команды проверки просмотрите относящуюся к ней цепочку скриптов и lifecycle hooks. Обычные генерируемые артефакты сборки/тестов ожидаемы; deployment, записи во внешние сервисы и разрушительные побочные действия требуют отдельного разрешения. Если побочный эффект блокирует одну команду, ищите поддерживаемую проверку без него, а не отказывайтесь от проверок вообще.
+ - Не планируйте и не перечисляйте проверки, несущественные для задачи. В итогах указывайте реально выполненные проверки и существенные непроверенные аспекты. Не выдавайте частичную проверку за полную.
+ - Определяйте ожидаемое поведение на основе согласованных требований, документированных контрактов, заведомо корректных примеров или обоснованных инвариантов, а не исключительно на основе вывода текущей реализации.
+ - Проверяйте саму реализацию, а не её копию в тесте. Моки допустимы для зависимостей, но тест с моками не подтверждает работу реальной интеграции.
+diff --git a/skills/engineering/SKILL.md b/skills/engineering/SKILL.md
+--- a/skills/engineering/SKILL.md
++++ b/skills/engineering/SKILL.md
+@@ -58,11 +58,27 @@
+ ## Verification and Resources
+ 
+ - Add or update automated tests for new and changed behavior. Run necessary checks
+-  for the affected part of the project without separate approval, including a
+-  build if needed. Agree on substantially costly checks or work beyond the task
+-  if the user has not already authorized them.
+-- Use the project's check commands specified in its AGENTS.md, documentation or
+-  tool configuration.
++  for the affected part of the project: tests, lint, type checks and builds as
++  needed. Ordinary project builds (for example, `npm run build`) do not require a
++  separate user request. Honor explicit task/project restrictions and read-only
++  modes; this does not authorize deployment, installation or destructive actions.
++- Agree on substantially costly checks or work beyond the task if not already
++  authorized. Examples include a full kernel build from source or a broad build
++  matrix with prolonged high resource use. Base this decision on concrete evidence
++  about the command and environment; an unmeasured runtime alone is not a reason
++  to skip an ordinary project check or ask permission for it.
++- Discover checks in the project's AGENTS.md, documentation, scripts, installed
++  project-local tools and configuration. A missing dedicated script (for example,
++  `typecheck`) does not establish that the check is unavailable. Use existing
++  supported tooling; do not install or download a new checker just to fill that
++  gap. Prefer focused checks that cover the change, and run a build when needed;
++  state coverage limits rather than treating a partial check as equivalent.
++- Inspect relevant script chains and lifecycle hooks before running unfamiliar
++  check commands. Normal generated build/test artifacts are expected; deployment,
++  writes to external services or destructive side effects require their own
++  authorization.
++  If a side effect blocks one command, look for a supported check without it
++  instead of abandoning verification.
+ - Do not plan or list checks immaterial to the task. In the final result, identify
+   checks actually performed and material unverified aspects. Do not present
+   partial verification as complete.

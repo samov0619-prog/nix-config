@@ -1,0 +1,49 @@
+diff --git a/agents.README.md b/agents.README.md
+--- a/agents.README.md
++++ b/agents.README.md
+@@ -55,8 +55,10 @@
+ 
+ ## Проверки и ресурсы
+ 
+-- Для нового и изменённого поведения добавляйте или обновляйте автоматические тесты. Выполняйте необходимые проверки затронутой части проекта без отдельного разрешения, в том числе сборку, если она нужна. Существенно затратные проверки и выход за рамки задачи согласовывайте, если пользователь ещё не разрешил их.
+-- Для проверок используйте команды проекта, указанные в его AGENTS.md, документации или конфигурации инструментов.
++- Для нового и изменённого поведения добавляйте или обновляйте автоматические тесты. В рамках реализации или исправления самостоятельно выполняйте необходимые проверки затронутой части проекта, включая сборку, когда она нужна. Соблюдайте явные ограничения задачи/проекта и режимы только для чтения.
++- Выбирайте проверки по инструкциям, документации, конфигурации и доступным инструментам проекта. Отсутствие отдельной команды не доказывает отсутствие способа проверки. Выбирайте проверки, покрывающие изменённое поведение, и расширяйте их при необходимости; указывайте границы частичного покрытия.
++- Согласовывайте существенно затратные проверки и работу за пределами согласованной задачи, если они ещё не разрешены. Оценивайте ожидаемый расход ресурсов и побочные действия в целевом окружении, а не название команды или одно лишь отсутствие замеров времени.
++- Перед запуском незнакомых команд проверки изучайте их побочные действия. Обычные генерируемые артефакты ожидаемы; развёртывание, установка, разрушительные действия и записи во внешние сервисы требуют отдельного разрешения. Если проверка заблокирована, ищите подходящую альтернативу или сообщайте конкретное препятствие, а не отказывайтесь от проверок вообще.
+ - Не планируйте и не перечисляйте проверки, несущественные для задачи. В итогах указывайте реально выполненные проверки и существенные непроверенные аспекты. Не выдавайте частичную проверку за полную.
+ - Определяйте ожидаемое поведение на основе согласованных требований, документированных контрактов, заведомо корректных примеров или обоснованных инвариантов, а не исключительно на основе вывода текущей реализации.
+ - Проверяйте саму реализацию, а не её копию в тесте. Моки допустимы для зависимостей, но тест с моками не подтверждает работу реальной интеграции.
+diff --git a/skills/engineering/SKILL.md b/skills/engineering/SKILL.md
+--- a/skills/engineering/SKILL.md
++++ b/skills/engineering/SKILL.md
+@@ -57,12 +57,23 @@
+ 
+ ## Verification and Resources
+ 
+-- Add or update automated tests for new and changed behavior. Run necessary checks
+-  for the affected part of the project without separate approval, including a
+-  build if needed. Agree on substantially costly checks or work beyond the task
+-  if the user has not already authorized them.
+-- Use the project's check commands specified in its AGENTS.md, documentation or
+-  tool configuration.
++- Add or update automated tests for new and changed behavior. As part of
++  implementation or a fix, run necessary checks for the affected part of the
++  project without separate approval, including builds when needed. Respect
++  explicit task/project restrictions and read-only modes.
++- Select checks from the project's instructions, documentation, configuration
++  and available tools. The absence of a dedicated command does not establish
++  that a verification method is unavailable. Choose checks that cover the changed
++  behavior and broaden them when needed; state the limits of partial coverage.
++- Seek agreement before substantially costly verification or work outside the
++  agreed scope, unless already authorized. Assess expected resource use and side
++  effects in the target environment, not the command's name or a lack of timing
++  measurements alone.
++- Inspect unfamiliar verification commands for side effects before running them.
++  Normal generated artifacts are expected; deployment, installation, destructive
++  actions and writes to external services need their own authorization. If a
++  check is blocked, find an appropriate alternative or report the concrete blocker
++  rather than abandoning verification.
+ - Do not plan or list checks immaterial to the task. In the final result, identify
+   checks actually performed and material unverified aspects. Do not present
+   partial verification as complete.

@@ -17,6 +17,36 @@ and [data/rollback procedure](UPGRADE-240.md).
 Historical model-quality experiments and V1 behavior are retained in
 [archive/v1/BENCHMARK.md](archive/v1/BENCHMARK.md). They do not measure V2 quality.
 
+## Routine project verification without a separate build request (2026-12-01)
+
+After the user's clarification, R2 expresses verification as language-independent
+principles rather than examples of commands, languages or costly build targets.
+The agent chooses and runs necessary checks during implementation/fixes, including
+builds when needed; discovers methods from project guidance, configuration and
+available tools; assesses actual expected resources and side effects; and reports
+partial coverage or concrete blockers. Explicit project/task restrictions, Plan
+and read-only review remain in force; this repository's Nix-build restriction is
+unchanged. The Russian human guide mirrors the change. The previous skill already
+allowed necessary builds; this clarification does not establish why a particular
+model refused one.
+
+All **56** focused Node source/evaluation tests pass, covering the shared and
+corporate texts, Linux/Darwin home wiring, custom XDG, Mac export, Git guards,
+permission accounting and historical/new patch fixtures. The Common patch changes
+only `agents.README.md` and `skills/engineering/SKILL.md`; exact forward/reverse,
+repeat refusal and atomic refusal for a conflict in either path pass on a full
+copy of the previous recorded archive result. Personal files and journal sentinels
+are preserved. The current generated export changes only those same two paths.
+All earlier update artifacts, including the first routine-checks patch, retained
+source fingerprints and original archive remain unchanged.
+Delivery/hashes: `macos/updates/opencode-routine-checks-2026-12-01-r2.*`.
+R2 replaces the first routine-checks patch on the same baseline; it does not stack
+on top of that patch.
+
+These are instruction/source and delivery checks, not a live model-compliance
+test or verification of another project's code. No project build, HM activation,
+live Mac/MCP/model check or task commit was performed.
+
 ## Mac Permission Stats is personal-only (2026-11-30 follow-up)
 
 The user requested moving all active Permission Stats delivery and documentation

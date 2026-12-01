@@ -142,16 +142,32 @@ test("engineering keeps the agreed architecture and replaces unsupported-path pr
 
 test("checks require tests for behavior without redundant build approval or irrelevant reports", () => {
   const checks = section(skill, "Verification and Resources");
-  assert.equal((checks.match(/^- /gm) ?? []).length, 6);
+  assert.equal((checks.match(/^- /gm) ?? []).length, 8);
   assert.match(
     checks,
     /Add or update automated tests for new and changed behavior/,
   );
   assert.match(
     checks,
-    /without separate approval, including a\s+build if needed/,
+    /without separate approval, including builds when needed/,
   );
-  assert.match(checks, /substantially costly checks or work beyond the task/);
+  assert.match(checks, /As part of\s+implementation or a fix/);
+  assert.match(
+    checks,
+    /Seek agreement before substantially costly verification or work outside the\s+agreed scope/,
+  );
+  assert.match(
+    checks,
+    /Assess expected resource use and side\s+effects in the target environment/,
+  );
+  assert.match(
+    checks,
+    /not the command's name or a lack of timing\s+measurements alone/,
+  );
+  assert.match(
+    checks,
+    /explicit task\/project restrictions and read-only modes/,
+  );
   assert.match(checks, /Do not plan or list checks immaterial to the task/);
   assert.match(
     checks,
@@ -173,6 +189,51 @@ test("checks require tests for behavior without redundant build approval or irre
     (section(skill, "Code Comments").match(/^- /gm) ?? []).length,
     2,
   );
+});
+
+test("verification is language-neutral, discovers available checks and assesses side effects", () => {
+  for (const text of [
+    instructions.homeEngineering,
+    instructions.corporateEngineering,
+  ]) {
+    const checks = section(text, "Verification and Resources");
+    assert.match(
+      checks,
+      /project's instructions, documentation, configuration\s+and available tools/,
+    );
+    assert.match(
+      checks,
+      /absence of a dedicated command does not establish\s+that a verification method is unavailable/,
+    );
+    assert.match(
+      checks,
+      /cover the changed\s+behavior and broaden them when needed/,
+    );
+    assert.match(checks, /state the limits of partial coverage/);
+    assert.match(
+      checks,
+      /Inspect unfamiliar verification commands for side effects/,
+    );
+    assert.match(checks, /Normal generated artifacts are expected/);
+    assert.match(
+      checks,
+      /deployment, installation, destructive\s+actions and writes to external services need their own authorization/,
+    );
+    assert.match(
+      checks,
+      /find an appropriate alternative or report the concrete blocker\s+rather than abandoning verification/,
+    );
+    assert.doesNotMatch(checks, /npm|typecheck|TypeScript|Vue|webpack|kernel/i);
+  }
+  const guide = section(
+    read("../macos/agents.README.md"),
+    "Проверки и ресурсы",
+  );
+  assert.match(guide, /включая сборку, когда она нужна/);
+  assert.match(guide, /Отсутствие отдельной команды/);
+  assert.match(guide, /Оценивайте ожидаемый расход ресурсов/);
+  assert.match(guide, /изучайте их побочные действия/);
+  assert.doesNotMatch(guide, /npm|typecheck|TypeScript|Vue|webpack|ядр/i);
 });
 
 test("Git workflow is personal on both targets; only textual network bans are removed", () => {

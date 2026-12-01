@@ -43,9 +43,19 @@ const nativeGit = JSON.parse(
 const statsMove = JSON.parse(
   read("macos/updates/opencode-permission-stats-2026-11-30.verification.json"),
 );
+const routineChecks = JSON.parse(
+  read("macos/updates/opencode-routine-checks-2026-12-01-r2.verification.json"),
+);
+const rewindRoutineChecks = (target) =>
+  execFileSync(
+    "git",
+    ["apply", "--reverse", join(root, "macos/updates", routineChecks.patch)],
+    { cwd: target },
+  );
 // Current exports have compact generated JSON; the patch preserves the supplied
 // two-space personal JSONC. Reconstruct older fixtures without changing old patches.
 const rewindStatsMove = (target, kind) => {
+  if (kind === "common") rewindRoutineChecks(target);
   if (kind === "personal") {
     const path = join(target, "opencode.jsonc");
     writeFileSync(
@@ -716,6 +726,7 @@ test("Permission Stats migration patches round-trip exactly and preserve unrelat
             : body,
         );
       }
+      if (kind === "common") rewindRoutineChecks(target);
       const manual = join(target, "state/opencode/permission-history.jsonl");
       mkdirSync(dirname(manual), { recursive: true });
       writeFileSync(manual, '{"existing":"permission decision"}\n');
@@ -774,6 +785,70 @@ test("Permission Stats migration patches round-trip exactly and preserve unrelat
       execFileSync("git", ["apply", patch], { cwd: target });
       assert.deepEqual(snapshot(), after);
     }
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("routine verification patch changes only engineering guidance with exact reversal and atomic conflicts", () => {
+  const directory = mkdtempSync("/tmp/opencode/mac-routine-checks-patch-test-");
+  const sha = (data) => createHash("sha256").update(data).digest("hex");
+  try {
+    for (const [name, entry] of Object.entries(files)) {
+      if (!name.startsWith("opencode/")) continue;
+      const path = join(directory, name.slice("opencode/".length));
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, text(entry));
+    }
+    const manual = join(directory, "promptLogs/manual.md");
+    mkdirSync(dirname(manual), { recursive: true });
+    writeFileSync(manual, "Preserve the user's journal.\n");
+    const names = [
+      ...Object.keys(files)
+        .filter((name) => name.startsWith("opencode/"))
+        .map((name) => name.slice("opencode/".length)),
+      "promptLogs/manual.md",
+    ].sort();
+    const snapshot = () =>
+      Object.fromEntries(
+        names.map((name) => [name, sha(readFileSync(join(directory, name)))]),
+      );
+    const after = snapshot();
+    const patch = join(root, "macos/updates", routineChecks.patch);
+    assert.equal(sha(readFileSync(patch)), routineChecks.patchSha256);
+    for (const name of routineChecks.changedPaths)
+      assert.equal(after[name], routineChecks.result[name], name);
+    assert.notEqual(
+      spawnSync("git", ["apply", patch], { cwd: directory }).status,
+      0,
+    );
+    assert.deepEqual(snapshot(), after);
+    execFileSync("git", ["apply", "--reverse", "--check", patch], {
+      cwd: directory,
+    });
+    rewindRoutineChecks(directory);
+    const before = snapshot();
+    for (const name of routineChecks.changedPaths)
+      assert.equal(before[name], routineChecks.base[name], name);
+    assert.deepEqual(
+      names.filter((name) => before[name] !== after[name]),
+      routineChecks.changedPaths,
+    );
+    execFileSync("git", ["apply", "--check", patch], { cwd: directory });
+    for (const name of routineChecks.changedPaths) {
+      const path = join(directory, name);
+      const original = readFileSync(path);
+      writeFileSync(path, "Conflicting user guidance.\n");
+      const conflict = snapshot();
+      assert.notEqual(
+        spawnSync("git", ["apply", patch], { cwd: directory }).status,
+        0,
+      );
+      assert.deepEqual(snapshot(), conflict);
+      writeFileSync(path, original);
+    }
+    execFileSync("git", ["apply", patch], { cwd: directory });
+    assert.deepEqual(snapshot(), after);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

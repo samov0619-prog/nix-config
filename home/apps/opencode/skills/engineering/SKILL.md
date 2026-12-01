@@ -57,12 +57,23 @@ description: Use before proposing a technical design, changing code or configura
 
 ## Verification and Resources
 
-- Add or update automated tests for new and changed behavior. Run necessary checks
-  for the affected part of the project without separate approval, including a
-  build if needed. Agree on substantially costly checks or work beyond the task
-  if the user has not already authorized them.
-- Use the project's check commands specified in its AGENTS.md, documentation or
-  tool configuration.
+- Add or update automated tests for new and changed behavior. As part of
+  implementation or a fix, run necessary checks for the affected part of the
+  project without separate approval, including builds when needed. Respect
+  explicit task/project restrictions and read-only modes.
+- Select checks from the project's instructions, documentation, configuration
+  and available tools. The absence of a dedicated command does not establish
+  that a verification method is unavailable. Choose checks that cover the changed
+  behavior and broaden them when needed; state the limits of partial coverage.
+- Seek agreement before substantially costly verification or work outside the
+  agreed scope, unless already authorized. Assess expected resource use and side
+  effects in the target environment, not the command's name or a lack of timing
+  measurements alone.
+- Inspect unfamiliar verification commands for side effects before running them.
+  Normal generated artifacts are expected; deployment, installation, destructive
+  actions and writes to external services need their own authorization. If a
+  check is blocked, find an appropriate alternative or report the concrete blocker
+  rather than abandoning verification.
 - Do not plan or list checks immaterial to the task. In the final result, identify
   checks actually performed and material unverified aspects. Do not present
   partial verification as complete.
