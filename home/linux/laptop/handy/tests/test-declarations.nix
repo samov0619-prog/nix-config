@@ -8,6 +8,9 @@ let
   handyPackages = builtins.filter (p: lib.getName p == "handy") config.home.packages;
   handy = builtins.head handyPackages;
   upstream = flake.inputs.nixpkgs-unstable.legacyPackages.x86_64-linux.handy;
+  wtype = flake.inputs.nixpkgs-unstable.legacyPackages.x86_64-linux.wtype;
+  stableWtype = flake.inputs.nixpkgs.legacyPackages.x86_64-linux.wtype;
+  wtypePackages = builtins.filter (p: lib.getName p == "wtype") config.home.packages;
   settings = (import ../initial-settings.nix).settings;
   seed = config.home.activation.handyInitialSettings.data;
   source = builtins.head (
@@ -22,12 +25,30 @@ assert builtins.length handyPackages == 1;
 assert !(builtins.elem "voice-dictate" packages);
 assert !(config ? voiceDictate);
 assert builtins.elem "wtype" packages;
+assert lib.all (p: p.outPath == wtype.outPath) wtypePackages;
+assert lib.versionAtLeast wtype.version "0.5";
+assert config.programs.tofi.enable && config.programs.tofi.passmenu.enable;
+assert lib.all
+  (
+    name:
+    let
+      otherWtypes = builtins.filter (p: lib.getName p == "wtype") configs.${name}.home.packages;
+    in
+    otherWtypes != [ ] && lib.all (p: p.outPath == stableWtype.outPath) otherWtypes
+  )
+  [
+    "samov-laptop-old"
+    "samov-desktop"
+  ];
 assert handy.unwrapped.version == upstream.version;
 assert handy.unwrapped.src.outPath == upstream.src.outPath;
 assert lib.hasInfix "--set VK_DRIVER_FILES" handy.buildCommand;
 assert lib.hasInfix "/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json"
   handy.buildCommand;
 assert lib.hasInfix "--prefix PATH" handy.buildCommand;
+assert lib.hasInfix
+  (builtins.unsafeDiscardStringContext "--prefix PATH : ${lib.makeBinPath [ wtype ]}")
+  handy.buildCommand;
 assert lib.any (lib.hasInfix "--start-hidden") (lib.toList service.Service.ExecStart);
 assert service.Service.Restart == "on-failure";
 assert service.Install.WantedBy == [ "graphical-session.target" ];
@@ -89,6 +110,8 @@ assert lib.all
   lenovoOnly = true;
   nativeGraphicalService = true;
   wrappedUnstableHandy = upstream.version;
+  directTypingWtype = wtype.version;
+  profileTypingWtype = lib.unique (map (p: p.version) wtypePackages);
   whisperArchivedOnLenovo = true;
   ctrlSpaceNotGrabbedByHyprland = true;
   wtypeCannotTriggerCompositorBinds = true;

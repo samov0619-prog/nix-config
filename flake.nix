@@ -342,6 +342,8 @@
           pkgs = pkgsFor systems.linux [
             self.overlays.filemanager1-common
             freesm.overlays.default
+            # Share the fixed literal-text input tool between Handy and Tofi.
+            (_final: _prev: { wtype = (pkgsUnstableFor systems.linux).wtype; })
           ];
           username = "samov";
           modules = [

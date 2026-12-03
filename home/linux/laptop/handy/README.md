@@ -1,6 +1,6 @@
 # Lenovo dictation: Handy / Parakeet Q4
 
-Handy 0.9.8 from locked unstable is the primary Lenovo dictation path. The user
+Handy 0.10.0 from locked unstable is the primary Lenovo dictation path. The user
 prefers Parakeet TDT v3 Q4 for more stable sentence structure in ordinary speech;
 English technical names remain imperfect. Q8/streaming are not needed for now.
 Whisper's Intel acceleration did not come from Handy: it was a separate HM
@@ -20,6 +20,12 @@ polling daemon, package patch or flake input is introduced.
   `VK_DRIVER_FILES=/run/opengl-driver/share/vulkan/icd.d/intel_icd.x86_64.json`.
   This is not a session-wide environment variable. Do not launch the unwrapped
   store binary from an old generation.
+- Handy and Tofi passmenu share `wtype` 0.5 from the existing locked unstable
+  input. A package overlay scoped to `samov-laptop` in `flake.nix` replaces
+  `pkgs.wtype` for that HM profile, including Handy's prefixed PATH and the
+  profile's shell command. This avoids stable's 0.4 literal-text/control-key
+  collisions without changing the model, output mode, mutable GUI settings or
+  flake lock. Other hosts and the NixOS package set retain their existing policy.
 - The native Q4 local-model path remains HM-managed, without forced overwrite:
   `$XDG_DATA_HOME/com.pais.handy/models/parakeet-tdt-0.6b-v3-Q4_K_M.gguf`.
   The upstream catalog revision/hash pin 485,425,504 bytes. Do not delete or
@@ -112,6 +118,62 @@ their layouts and actual F1 help remain unchanged. This does not suppress
 application-level shortcuts or prove all insertion/focus problems resolved.
 The source is Hyprland 0.55.4 `InputManager::applyConfigToKeyboard` and
 `KeybindManager::onKeyEvent`; long insertion still needs live acceptance.
+
+### Chromium control-key collisions: wtype 0.5 trial
+
+The user reports unintended commands during ordinary Handy use in Chrome.
+Read-only inspection found native Wayland Chrome, Handy 0.10.0 using Direct/wtype,
+Auto Submit off, and wtype 0.4 first on the running Handy process's PATH. The
+installed Hyprland config already contained the per-device keybind exclusion.
+This identifies a relevant defect, not a traced reproduction of the user's event.
+
+[Upstream issue #71](https://github.com/atx/wtype/issues/71) records Chromium
+interpreting a printable character's physical code as Backspace.
+[Merged PR #77](https://github.com/atx/wtype/pull/77), included in the inspected
+[`v0.5` source](https://github.com/atx/wtype/blob/v0.5/main.c), maps literal text to
+48 printable physical key positions and switches bounded keymaps between complete
+keypresses. Handy 0.10.0 invokes `wtype -- <text>` and Tofi passmenu uses
+`wtype -` (stdin); both use this fixed literal-only path.
+Mixing text with explicit key/modifier commands is not covered;
+Chromium's separate non-BMP/emoji limitation also remains.
+
+Keep the compositor exclusion: neither it nor wtype 0.5 makes keyboard injection
+a text-only channel. Actual newlines/tabs still become Return/Tab, focus can change,
+and applications or sites can handle keyboard events themselves.
+
+To try this change on the existing installation, review the entire pending HM
+diff first: activation applies other pending Lenovo HM changes as well. Then:
+
+```fish
+systemctl --user stop handy.service
+home-manager switch --flake /home/samov/nix-config#samov-laptop
+and systemctl --user start handy.service
+and systemctl --user is-active handy.service
+and readlink -f ~/.nix-profile/bin/wtype
+```
+
+If activation fails, stop and inspect the error before continuing. Expect an
+active service and a profile path containing `wtype-0.5`, shared by Handy and
+Tofi passmenu. If Handy was launched outside the service, quit that instance
+through the tray before activation too:
+single-instance IPC cannot replace an already-running process's PATH.
+No settings reset, NixOS activation or Hyprland reload is needed for this change.
+
+In a disposable Chrome text field, first dictate a short phrase with punctuation,
+then a long mixed RU/EN paragraph. Wait for typing to finish with modifiers
+released before manually submitting. Expect complete text without deleted
+characters, focus jumps, help windows or premature submission. Check Neovim Insert
+and OpenCode input separately; actual newline handling is not isolated by this
+fix. Check Tofi passmenu separately with a disposable test entry, not a real
+password: expect exactly its first line, including punctuation and mixed RU/EN
+characters, without an extra Enter or focus changes. Live acceptance of both
+input paths is pending and will be performed manually by the user.
+
+Declaration checks require Handy's wrapper and all profile wtype entries to select
+the same unstable wtype 0.5, while Acer/desktop retain stable wtype. Existing
+model/settings/service and compositor exclusion assertions remain. The seven
+settings-seed fixture tests and Tofi passmenu's mocked pipeline tests do not build
+the wrapper or exercise real keyboard events.
 
 ## Application and acceptance
 
